@@ -95,6 +95,7 @@ const layerTypeNames = Object.freeze( {
 	[ LayerType.background ]: `Background`,
 	[ LayerType.block ]: `Block`,
 	[ LayerType.sprite ]: `Sprite`,
+	[ LayerType.rain ]: `Rain`,
 } );
 
 const convertLayerTypeToByte = ( type: LayerType ): number => {
@@ -105,6 +106,8 @@ const convertLayerTypeToByte = ( type: LayerType ): number => {
 			return 1;
 		case LayerType.background:
 			return 2;
+		case LayerType.rain:
+			return 3;
 		default:
 			throw new Error( `Invalid layer type: ${ type }` );
 	}
@@ -118,6 +121,8 @@ const convertByteToLayerType = ( byte: number ): LayerType => {
 			return LayerType.sprite;
 		case 2:
 			return LayerType.background;
+		case 3:
+			return LayerType.rain;
 		default:
 			throw new Error( `Invalid layer type byte: ${ byte }` );
 	}
@@ -158,6 +163,8 @@ const createBlankLayerOfType = ( type: LayerType ): Layer => {
 					scrollY: 1.0,
 				},
 			);
+		case LayerType.rain:
+			return createRainLayer();
 		default:
 			throw new Error( `Invalid layer type: ${ type }` );
 	}
@@ -371,6 +378,13 @@ const createMap = (
 	} );
 };
 
+const createRainLayer = (): Layer => {
+	return {
+		type: LayerType.rain,
+		data: {},
+	};
+};
+
 const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	const view = new DataView( data );
 
@@ -414,6 +428,9 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 						[],
 						scrollX,
 					);
+				} break;
+				case LayerType.rain: {
+					currentLayer = createRainLayer();
 				} break;
 			}
 			state = `readingType`;
@@ -474,6 +491,9 @@ const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
 			} break;
 			case LayerType.block:
 			case LayerType.sprite: {
+				if ( ! ( `scrollX` in layer.data ) ) {
+					throw new Error( `Layer of type ${ layer.type } must have scrollX.` );
+				}
 				dataList.push( { type: DataType.Float32, value: layer.data.scrollX } );
 				if ( ! ( `objects` in layer.data ) ) {
 					throw new Error( `Layer of type ${ layer.type } must have objects.` );
@@ -535,6 +555,9 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 					case LayerType.block:
 					case LayerType.sprite: {
 						i += 5; // Move to bytes after layer options.
+					} break;
+					case LayerType.rain: {
+						i += 1; // Move to bytes after layer options.
 					} break;
 					default:
 						throw new Error( `Unknown layer type: ${ currentLayerType }` );
@@ -704,6 +727,7 @@ export {
 	createLayer,
 	createLevel,
 	createMap,
+	createRainLayer,
 	decodeLevelData,
 	decodeLevelHeaders,
 	encodeLevelData,

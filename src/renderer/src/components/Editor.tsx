@@ -27,6 +27,7 @@ import {
 	createLayer,
 	createLevel,
 	createMap,
+	createRainLayer,
 	decodeLevelData,
 	decodeLevelHeaders,
 	encodeLevelData,
@@ -843,6 +844,9 @@ const Editor = (): ReactElement => {
 								layer.data.scrollX,
 								layer.data.scrollY,
 							);
+						} break;
+						case `rain`: {
+							return createRainLayer();
 						} break;
 					}
 

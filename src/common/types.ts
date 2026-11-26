@@ -170,7 +170,7 @@ interface GraphicsTypeInfo {
 
 interface Layer {
 	type: LayerType,
-	data: BlockLayerData | BackgroundLayerData,
+	data: BlockLayerData | BackgroundLayerData | RainLayerData,
 }
 
 interface LayerRenderer {
@@ -193,6 +193,7 @@ enum LayerTileSetOption {
 enum LayerType {
 	background = `background`,
 	block = `block`,
+	rain = `rain`,
 	sprite = `sprite`,
 }
 
@@ -675,6 +676,8 @@ interface PaletteSystem {
 	overworld: PaletteList,
 }
 
+interface RainLayerData {}
+
 interface Rect {
 	x: number,
 	y: number,
@@ -881,6 +884,7 @@ export {
 	PaletteList,
 	PaletteModeProps,
 	PaletteSystem,
+	RainLayerData,
 	Rect,
 	RenderObject,
 	SelectModeProps,

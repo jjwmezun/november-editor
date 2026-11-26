@@ -45,16 +45,16 @@ const LayerOptions = ( props: LayerOptionsProps ) => {
 
 	return <div>
 		<h2>Layer Options</h2>
-		<div>
+		{ `scrollX` in data && <div>
 			<label>
 				<span>Scroll X:</span>
 				<input
 					type="number"
-					value={ selectedLayer.data.scrollX }
+					value={ data.scrollX }
 					onChange={ generateLayerOptionUpdater( `scrollX` ) }
 				/>
 			</label>
-		</div>
+		</div> }
 		{ `graphics` in data && <div>
 			<label>
 				<span>Background Graphics:</span>
