@@ -59,7 +59,6 @@ import {
 	Palette,
 	PaletteList,
 	PaletteSystem,
-	TileSetType,
 } from '../../../common/types';
 import { createGoal } from '../../../common/goals';
 import {
@@ -144,6 +143,18 @@ const generateExportData = async (
 		overworldGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
 	);
 
+	// Calculate universal block graphics pointer.
+	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
+
+	// Encode universal block graphics data.
+	const universalBlockGFX = Array.from(
+		await compressPixels( graphics.tilesets[ GraphicsTilesets.global ].getPixels(), `globalTileset` ),
+	);
+	saveData.push( { type: DataType.Uint32, value: universalBlockGFX.length } );
+	saveData = saveData.concat(
+		universalBlockGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
+	);
+
 	// Calculate sprite graphics pointer.
 	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
 
@@ -155,44 +166,6 @@ const generateExportData = async (
 	saveData.push( { type: DataType.Uint32, value: spriteGFX.length } );
 	saveData = saveData.concat(
 		spriteGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
-	);
-
-	// Calculate universal block graphics pointer.
-	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
-
-	// Encode universal block graphics data.
-	const universalBlockGFX = Array.from(
-		await compressPixels( graphics.tilesets[ GraphicsTilesets.universalBlocks ].getPixels(), `universalBlocks` ),
-	);
-	saveData.push( { type: DataType.Uint32, value: universalBlockGFX.length } );
-	saveData = saveData.concat(
-		universalBlockGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
-	);
-
-	// Calculate urban block graphics pointer.
-	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
-
-	// Encode urban block graphics data.
-	const urbanGFX = Array.from( await compressPixels(
-		graphics.tilesets[ GraphicsTilesets.urbanBlocks ].getPixels(),
-		`urbanBlocks`,
-	) );
-	saveData.push( { type: DataType.Uint32, value: urbanGFX.length } );
-	saveData = saveData.concat(
-		urbanGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
-	);
-
-	// Calculate attic block graphics pointer.
-	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
-
-	// Encode attic block graphics data.
-	const atticBlockGFX = Array.from( await compressPixels(
-		graphics.tilesets[ GraphicsTilesets.atticBlocks ].getPixels(),
-		`atticBlocks`,
-	) );
-	saveData.push( { type: DataType.Uint32, value: atticBlockGFX.length } );
-	saveData = saveData.concat(
-		atticBlockGFX.map( ( byte: number ): ByteBlock => ( { type: DataType.Uint8, value: byte } ) ),
 	);
 
 	// Calculate background graphics count & table pointer.
@@ -364,7 +337,7 @@ const Editor = (): ReactElement => {
 			overworldPaletteNamePointers.push( bufferView.getUint32( 2 + ( mainPaletteCount * 4 ) + ( i * 4 ) ) );
 		}
 		const afterPaletteNamePointers = 2 + ( mainPaletteCount * 4 ) + ( overworldPaletteCount * 4 );
-		const levelPointerStart = afterPaletteNamePointers + 36;
+		const levelPointerStart = afterPaletteNamePointers + 28;
 		const levelHeadersPointers : number[] = [];
 		for ( let i = 0; i < levelCount; i++ ) {
 			levelHeadersPointers.push( bufferView.getUint32( levelPointerStart + ( i * 4 ) ) );
@@ -392,12 +365,10 @@ const Editor = (): ReactElement => {
 					overworld: bufferView.getUint32( afterPaletteNamePointers + 12 ),
 				},
 				tilesets: {
-					sprites: bufferView.getUint32( afterPaletteNamePointers + 16 ),
-					universalBlocks: bufferView.getUint32( afterPaletteNamePointers + 20 ),
-					urbanBlocks: bufferView.getUint32( afterPaletteNamePointers + 24 ),
-					atticBlocks: bufferView.getUint32( afterPaletteNamePointers + 28 ),
+					global: bufferView.getUint32( afterPaletteNamePointers + 16 ),
+					sprites: bufferView.getUint32( afterPaletteNamePointers + 20 ),
 				},
-				backgrounds: bufferView.getUint32( afterPaletteNamePointers + 32 ),
+				backgrounds: bufferView.getUint32( afterPaletteNamePointers + 24 ),
 			},
 			levelHeaders: levelHeadersPointers,
 			levelData,
@@ -491,7 +462,7 @@ const Editor = (): ReactElement => {
 				width: info.widthTiles,
 			};
 		} );
-		const tilesets = [ `atticBlocks`, `sprites`, `universalBlocks`, `urbanBlocks` ]
+		const tilesets = [ `global`, `sprites` ]
 			.map( ( slug: string | GraphicsTilesets, i: number ) => {
 				const info = getGraphicsEntryInfo( GraphicsType.tilesets, i );
 				return {
@@ -750,9 +721,6 @@ const Editor = (): ReactElement => {
 				if ( typeof map.palette !== `number` ) {
 					throw new Error( `Invalid map palette for map #${ j } o’ level #${ i }` );
 				}
-				if ( typeof map.tileSetType !== `string` ) {
-					throw new Error( `Invalid map tileset type for map #${ j } o’ level #${ i }` );
-				}
 				if ( ! Array.isArray( map.layers ) ) {
 					throw new Error( `Invalid map layers for map #${ j } o’ level #${ i }` );
 				}
@@ -865,7 +833,6 @@ const Editor = (): ReactElement => {
 					map.height,
 					layers,
 					map.palette,
-					map.tileSetType as TileSetType,
 				);
 
 				return generateDataBytes( mapBlock );

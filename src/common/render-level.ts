@@ -9,7 +9,6 @@ import {
 	PaletteList,
 	Rect,
 	ShaderType,
-	TileSetType,
 } from './types';
 import { createMat3 } from './mat';
 import {
@@ -24,7 +23,6 @@ const createMapRenderer = (
 	graphics: Graphics,
 	layers: Layer[],
 	selectedPalette: number,
-	tilesetType: TileSetType,
 	mapWidth: number,
 	mapHeight: number,
 	magnification: number,
@@ -40,7 +38,6 @@ const createMapRenderer = (
 			graphics,
 			layer.type,
 			selectedPalette,
-			tilesetType,
 			mapWidth,
 			mapHeight,
 			layer,
@@ -48,7 +45,7 @@ const createMapRenderer = (
 
 	layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
 		const objects = `objects` in layers[ i ].data ? layers[ i ].data.objects : [];
-		layerRenderer.updateObjects( objects, tilesetType );
+		layerRenderer.updateObjects( objects );
 		layerRenderer.updatePalette( selectedPalette );
 	} );
 
@@ -214,7 +211,7 @@ const createMapRenderer = (
 			},
 			setSelected: ( i: number | null, objects: MapObject[], layerType: LayerType ) => {
 				program.use();
-				const typeFactory = getBlockTypeFactory( layerType, tilesetType );
+				const typeFactory = getBlockTypeFactory( layerType );
 				rects = i === null
 					? []
 					: typeFactory[ objects[ i ].type() ].generateHighlight( objects[ i ] );
@@ -312,7 +309,6 @@ const createMapRenderer = (
 					graphics,
 					layer.type,
 					palette,
-					map.getTilesetType(),
 					width,
 					height,
 					layer,
@@ -320,7 +316,7 @@ const createMapRenderer = (
 
 			layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
 				const objects = `objects` in layers[ i ].data ? layers[ i ].data.objects : [];
-				layerRenderer.updateObjects( objects, map.getTilesetType() );
+				layerRenderer.updateObjects( objects );
 				layerRenderer.updatePalette( palette );
 				layerRenderer.updateDimensions( width, height );
 			} );
@@ -359,11 +355,11 @@ const createMapRenderer = (
 		updateGridOpacity: ( opacity: number ) => {
 			gridLines.updateOpacity( opacity );
 		},
-		updateLayerObjects: ( layer: number, objects: MapObject[], tilesetType : TileSetType ) => {
+		updateLayerObjects: ( layer: number, objects: MapObject[] ) => {
 			if ( layer >= layerRenderers.length ) {
 				return;
 			}
-			layerRenderers[ layer ].updateObjects( objects, tilesetType );
+			layerRenderers[ layer ].updateObjects( objects );
 		},
 		updateMagnification: ( width: number, height: number, magnification: number ) => {
 			ctx.viewport( 0, 0, width * 16 * magnification, height * 16 * magnification );
@@ -373,14 +369,13 @@ const createMapRenderer = (
 				layerRenderer.updatePalette( palette );
 			} );
 		},
-		addLayer: ( layer: Layer, selectedPalette: number, tilesetType : TileSetType ) => {
+		addLayer: ( layer: Layer, selectedPalette: number ) => {
 			layerRenderers.push( createLayerRenderer(
 				ctx,
 				palettes,
 				graphics,
 				layer.type,
 				selectedPalette,
-				tilesetType,
 				mapWidth,
 				mapHeight,
 				layer,
@@ -417,9 +412,9 @@ const createMapRenderer = (
 				layerRenderer.updateScrollX( layers[ i ].data.scrollX, windowScrollX, width );
 			} );
 		},
-		updateTexture: ( tilesetType : TileSetType ) => {
+		updateTexture: () => {
 			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
-				layerRenderer.updateTexture( tilesetType );
+				layerRenderer.updateTexture();
 			} );
 		},
 	} );

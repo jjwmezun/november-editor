@@ -12,13 +12,11 @@ import {
 import { getMousePosition } from '../../../../common/utils';
 import {
 	EditorStateType,
-	LayerTileSetOption,
 	LayerType,
 	LvMap,
 	MapEditorProps,
 	MapObjectArgs,
 	MapRenderer,
-	TileSetType,
 } from '../../../../common/types';
 import { createMapRenderer } from '../../../../common/render-level';
 
@@ -36,7 +34,6 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const [ selectedObject, setSelectedObject ] = useState<number | null>( null );
 	const [ selectedType, setSelectedType ] = useState( 0 );
 	const [ windowScrollX, setWindowScrollX ] = useState( 0 );
-	const [ layerTileSetOption, setLayerTileSetOption ] = useState<LayerTileSetOption>( LayerTileSetOption.universal );
 	const [ magnification, setMagnification ] = useState( 1 );
 	const [ gridOpacity, setGridOpacity ] = useState( 0.5 );
 	const [ editorState, setEditorState ] = useState<EditorStateType>( EditorStateType.normal );
@@ -58,14 +55,9 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const layerType = selectedLayer !== null && selectedLayer < layers.length
 		? layers[ selectedLayer ].type
 		: LayerType.block;
-	const tilesetType = selectedMap !== null
-		? selectedMap.getTilesetType()
-		: TileSetType.urban;
-	const typesFactory = getBlockTypeFactory( layerType, tilesetType );
+	const typesFactory = getBlockTypeFactory( layerType );
 	const typesFactoryGenerator = getBlockTypeFactoryOfType(
 		selectedLayer && selectedLayer < layers.length ? layers[ selectedLayer ].type : LayerType.block,
-		layerTileSetOption,
-		tilesetType,
 	);
 	const cursorType = ( editorState === EditorStateType.wresizeHover
 		|| editorState === EditorStateType.wresizeMove )
@@ -96,7 +88,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.addLayer( newMap.getLayers()[ selectedLayerIndex ], palette, newMap.getTilesetType() );
+		renderer.addLayer( newMap.getLayers()[ selectedLayerIndex ], palette );
 	};
 
 	const addObject = ( o: MapObjectArgs ) => {
@@ -109,7 +101,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateLayerObjects( selectedLayer, newObjects, newMap.getTilesetType() );
+		renderer.updateLayerObjects( selectedLayer, newObjects );
 	};
 
 	const changeAddLayerOption = ( e: SyntheticEvent ) => {
@@ -453,7 +445,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateLayerObjects( selectedLayer, objects, selectedMap.getTilesetType() );
+		renderer.updateLayerObjects( selectedLayer, objects );
 	};
 
 	const render = () => {
@@ -481,22 +473,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			return;
 		}
 		renderer.setSelectedObject( index, objects, layers[ selectedLayer ].type );
-		renderer.updateLayerObjects( selectedLayer, objects, selectedMap.getTilesetType() );
-	};
-
-	const updateLayerTilesetOption = ( e: React.ChangeEvent<HTMLSelectElement> ) => {
-		const value = e.target.value as LayerTileSetOption;
-		if ( value === layerTileSetOption ) {
-			return;
-		}
-		setLayerTileSetOption( value );
-
-		// We also need to update the selected type to reflect changed tileset option.
-		if ( value === LayerTileSetOption.tilesetSpecific ) {
-			setSelectedType( 256 );
-		} else {
-			setSelectedType( 0 );
-		}
+		renderer.updateLayerObjects( selectedLayer, objects );
 	};
 
 	const updateMagnification = ( e: React.ChangeEvent<HTMLInputElement> ) => {
@@ -537,10 +514,6 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			throw new Error( `Could not get webgl context for canvas` );
 		}
 
-		const tilesetType = selectedMap === null
-			? TileSetType.urban
-			: selectedMap.getTilesetType();
-
 		const width = selectedMap === null
 			? 0
 			: selectedMap.getWidthBlocks();
@@ -554,7 +527,6 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			graphics,
 			layers,
 			palette ?? 0,
-			tilesetType,
 			width,
 			height,
 			magnification,
@@ -647,14 +619,14 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( renderer === null ) {
 			return;
 		}
-		renderer.updateTexture( tilesetType );
+		renderer.updateTexture();
 
 		if ( selectedLayer === null ) {
 			return;
 		}
 
-		renderer.updateLayerObjects( selectedLayer, objects, selectedMap.getTilesetType() );
-	}, [ renderer, tilesetType ] );
+		renderer.updateLayerObjects( selectedLayer, objects );
+	}, [ renderer ] );
 
 	useEffect( () => {
 		if ( ! renderer || selectedLayer === null ) {
@@ -757,16 +729,6 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			updateMap={ updateMap }
 		/> }
 		{ selectedLayer !== null && selectedLayer < layers.length && <div>
-			<div>
-				<label>Tileset Type:</label>
-				<select
-					value={ layerTileSetOption }
-					onChange={ updateLayerTilesetOption }
-				>
-					<option value={ LayerTileSetOption.universal }>Universal</option>
-					<option value={ LayerTileSetOption.tilesetSpecific }>Tileset Specific</option>
-				</select>
-			</div>
 			<div>
 				<label>
 					<div>Type:</div>

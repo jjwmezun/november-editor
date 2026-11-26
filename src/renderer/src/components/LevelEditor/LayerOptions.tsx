@@ -20,10 +20,10 @@ interface LayerOptionsProps {
 }
 
 const LayerOptions = ( props: LayerOptionsProps ) => {
-	const { graphics, map, selectedLayer, selectedObject, setSelectedObject, updateLayer, updateMap } = props;
+	const { graphics, selectedLayer, selectedObject, setSelectedObject, updateLayer, updateMap } = props;
 	const { data, type } = selectedLayer;
 
-	const blockFactory = getBlockTypeFactory( type, map.getTilesetType() );
+	const blockFactory = getBlockTypeFactory( type );
 
 	const generateBackgroundGraphicsUpdater = ( e: SyntheticEvent ) => {
 		const target = e.target as HTMLSelectElement;

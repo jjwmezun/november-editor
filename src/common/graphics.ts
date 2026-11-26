@@ -47,7 +47,7 @@ const getGraphicsEntryInfo = ( type: GraphicsType, i: number ): GraphicsTypeInfo
 					return {
 						name: `Charset`,
 						widthTiles: 64,
-						heightTiles: 72,
+						heightTiles: 128,
 					};
 				case ( GraphicsGeneral.overworld ):
 					return {
@@ -66,29 +66,17 @@ const getGraphicsEntryInfo = ( type: GraphicsType, i: number ): GraphicsTypeInfo
 			};
 		case GraphicsType.tilesets:
 			switch ( i ) {
-				case ( GraphicsTilesets.atticBlocks ):
+				case ( GraphicsTilesets.global ):
 					return {
-						name: `Attic Blocks`,
-						widthTiles: 64,
-						heightTiles: 32,
+						name: `Global Tileset`,
+						widthTiles: 128,
+						heightTiles: 128,
 					};
 				case ( GraphicsTilesets.sprites ):
 					return {
 						name: `Sprites`,
 						widthTiles: 64,
-						heightTiles: 96,
-					};
-				case ( GraphicsTilesets.urbanBlocks ):
-					return {
-						name: `Urban Blocks`,
-						widthTiles: 64,
-						heightTiles: 32,
-					};
-				case ( GraphicsTilesets.universalBlocks ):
-					return {
-						name: `Universal Blocks`,
-						widthTiles: 64,
-						heightTiles: 8,
+						heightTiles: 128,
 					};
 				default:
 					throw new Error( `Invalid tileset graphics type` );
@@ -340,24 +328,14 @@ const createNewGraphics = (): Graphics => {
 		],
 		tilesets: [
 			createBlankGraphicsEntry(
-				`atticBlocks`,
+				`globalTileset`,
 				GraphicsType.tilesets,
-				GraphicsTilesets.atticBlocks,
+				GraphicsTilesets.global,
 			),
 			createBlankGraphicsEntry(
 				`sprites`,
 				GraphicsType.tilesets,
 				GraphicsTilesets.sprites,
-			),
-			createBlankGraphicsEntry(
-				`universalBlocks`,
-				GraphicsType.tilesets,
-				GraphicsTilesets.universalBlocks,
-			),
-			createBlankGraphicsEntry(
-				`urbanBlocks`,
-				GraphicsType.tilesets,
-				GraphicsTilesets.urbanBlocks,
 			),
 		],
 		backgrounds: [

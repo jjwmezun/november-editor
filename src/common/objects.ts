@@ -2,14 +2,12 @@ import { pixelsPerBlock, tilesPerBlock } from "./constants";
 import {
 	DataType,
 	GraphicTile,
-	LayerTileSetOption,
 	LayerType,
 	MapObject,
 	MapObjectArgs,
 	MapObjectType,
 	MapObjectTypeGenerator,
 	OverworldLayerType,
-	TileSetType,
 } from "./types";
 
 const createTile = ( options: object ) => {
@@ -30,56 +28,7 @@ const createTile = ( options: object ) => {
 	};
 };
 
-const dummyType : MapObjectType = Object.freeze( {
-	name: `Dummy`,
-	create: ( id: number, x: number, y: number ) => ( {
-		id: id,
-		x: x,
-		y: y,
-		width: 1,
-		height: 1,
-	} ),
-	generateHighlight: ( object: MapObject ) => {
-		return [
-			{
-				x: object.xBlocks(),
-				y: object.yBlocks(),
-				width: object.widthBlocks(),
-				height: object.heightBlocks(),
-			},
-		];
-	},
-	generateTiles: () => [],
-	exportData: [
-		{ type: DataType.Uint16, key: `id` },
-		{ type: DataType.Uint16, key: `x` },
-		{ type: DataType.Uint16, key: `y` },
-	],
-	options: [
-		{
-			title: `X`,
-			key: `x`,
-			type: `number`,
-			update: ( v: string ) => parseInt( v ),
-			atts: {
-				min: 0,
-				max: Math.pow( 2, 16 ) - 1,
-			},
-		},
-		{
-			title: `Y`,
-			key: `y`,
-			type: `number`,
-			update: ( v: string ) => parseInt( v ),
-			atts: {
-				min: 0,
-				max: Math.pow( 2, 16 ) - 1,
-			},
-		},
-	],
-} );
-
-const universalBlockTypes: readonly MapObjectType[] = Object.freeze( [
+const blockTypes: readonly MapObjectType[] = Object.freeze( [
 	{
 		name: `Gem ( 100₧ )`,
 		create: ( id, x, y ) => ( {
@@ -2153,9 +2102,448 @@ const universalBlockTypes: readonly MapObjectType[] = Object.freeze( [
 			},
 		],
 	},
-] );
+	{
+		name: `Ground`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 1,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const list: GraphicTile[] = [];
 
-const atticBlockTypes: readonly MapObjectType[] = Object.freeze( [
+			// Generate tiles for sidewalk top.
+			for ( let x = object.xTiles(); x < object.rightTiles(); x += tilesPerBlock ) {
+				list.push( createTile( {
+					x,
+					y: object.yTiles(),
+					srcWidth: tilesPerBlock,
+					srcy: 0,
+				} ) );
+				list.push( createTile( {
+					x,
+					y: object.yTiles() + 1,
+					srcx: 2,
+					srcy: 0,
+				} ) );
+				list.push( createTile( {
+					x: x + 1,
+					y: object.yTiles() + 1,
+					srcx: 2,
+					srcy: 0,
+				} ) );
+			}
+
+			// Render dirt center.
+			for ( let y = object.yTiles() + tilesPerBlock; y < object.bottomTiles(); y++ ) {
+				for ( let x = object.xTiles(); x < object.rightTiles(); x++ ) {
+					list.push( createTile( {
+						x,
+						y,
+						srcx: 3,
+						srcy: 0,
+					} ) );
+				}
+			}
+
+			return list;
+		},
+		exportData: [
+			{ type: DataType.Uint16, key: `id` },
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+			{ type: DataType.Uint16, key: `width` },
+			{ type: DataType.Uint8, key: `height` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Width`,
+				key: `width`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 1,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Height`,
+				key: `height`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 1,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Fire Hydrant`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: 1,
+					height: 1,
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const tiles: GraphicTile[] = [];
+			tiles.push( createTile( {
+				srcx: 13,
+				x: object.xTiles(),
+				y: object.yTiles(),
+				srcWidth: 2,
+			} ) );
+			tiles.push( createTile( {
+				srcx: 15,
+				x: object.xTiles(),
+				y: object.yTiles() + 1,
+				srcWidth: 2,
+			} ) );
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Uint16, key: `id` },
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Building`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 6,
+			height: 3,
+			door: 2,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const ystart = object.yTiles();
+			const xstart = object.xTiles();
+			const yend = object.bottomTiles() - 1;
+			const xend = object.rightTiles() - 1;
+
+			const tiles: GraphicTile[] = [];
+
+			// Render top-left corner.
+			tiles.push( createTile( {
+				srcx: 22,
+				x: xstart,
+				y: ystart,
+			} ) );
+
+			// Render top-right corner.
+			tiles.push( createTile( {
+				srcx: 23,
+				x: xend,
+				y: ystart,
+			} ) );
+
+			// Render bottom-left corner.
+			tiles.push( createTile( {
+				srcx: 24,
+				x: xstart,
+				y: yend,
+			} ) );
+
+			// Render bottom-right corner.
+			tiles.push( createTile( {
+				srcx: 25,
+				x: xend,
+				y: yend,
+			} ) );
+
+			// Render top & bottom tiles.
+			for ( let x = xstart + 1; x < xend; x++ ) {
+				tiles.push( createTile( {
+					srcx: 18,
+					x: x,
+					y: ystart,
+				} ) );
+				tiles.push( createTile( {
+					srcx: 19,
+					x: x,
+					y: yend,
+				} ) );
+			}
+
+			// Render left & right tiles.
+			for ( let y = ystart + 1; y < yend; y++ ) {
+				tiles.push( createTile( {
+					srcx: 20,
+					x: xstart,
+					y: y,
+				} ) );
+				tiles.push( createTile( {
+					srcx: 21,
+					x: xend,
+					y: y,
+				} ) );
+			}
+
+			// Render center tiles.
+			for ( let y = ystart + 1; y < yend; y++ ) {
+				for ( let x = xstart + 1; x < xend; x++ ) {
+					tiles.push( createTile( {
+						srcx: 17,
+						x: x,
+						y: y,
+					} ) );
+				}
+			}
+
+			// Render door.
+			for ( let i = 3; i >= 0; i-- ) {
+				tiles.push( createTile( {
+					srcx: 47 - i * 2,
+					x: xstart + object.getProp( `door` ) * 2,
+					y: yend - i,
+					srcWidth: 2,
+				} ) );
+			}
+
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Uint16, key: `id` },
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+			{ type: DataType.Uint8, key: `width` },
+			{ type: DataType.Uint8, key: `height` },
+			{ type: DataType.Uint8, key: `door` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Width`,
+				key: `width`,
+				type: `number`,
+				update: v => parseInt( v ),
+				extraUpdate: ( object, v ) => {
+					const door = object.getProp( `door` );
+					if ( door >= v - 1 ) {
+						return { door: v - 2 };
+					}
+					return {};
+				},
+				atts: {
+					min: 3,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Height`,
+				key: `height`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 3,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Door`,
+				key: `door`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 1,
+					max: ( object: MapObject ) => object.widthBlocks() - 2,
+				},
+			},
+		],
+	},
+	{
+		name: `Fence`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 4,
+			height: 3,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const tiles: GraphicTile[] = [];
+
+			// Render top row.
+			for ( let x = 0; x < object.widthBlocks(); x++ ) {
+				tiles.push( createTile( {
+					srcx: x % 3 === 0 ? 4 : 6,
+					x: object.xTiles() + x * 2,
+					y: object.yTiles(),
+					srcWidth: tilesPerBlock,
+				} ) );
+			}
+			for ( let y = 1; y < object.heightTiles(); y++ ) {
+				for ( let x = 0; x < object.widthBlocks(); x += 3 ) {
+					// Render leftmost column.
+					tiles.push( createTile( {
+						srcx: y === 1 ? 8 : ( y === 2 ? 11 : 12 ),
+						x: object.xTiles() + x * 2,
+						y: object.yTiles() + y,
+					} ) );
+
+					// Render center.
+					tiles.push( createTile( {
+						srcx: 9,
+						x: object.xTiles() + x * 2 + 1,
+						y: object.yTiles() + y,
+						srcWidth: 2,
+					} ) );
+					for ( let i = 3; i < 6; i++ ) {
+						tiles.push( createTile( {
+							srcx: 10,
+							x: object.xTiles() + x * 2 + i,
+							y: object.yTiles() + y,
+						} ) );
+					}
+				}
+			}
+
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Uint16, key: `id` },
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+			{ type: DataType.Uint16, key: `width` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Width`,
+				key: `width`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 4,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+		],
+	},
 	{
 		name: `Attic Ground ( Horizontal )`,
 		create: ( id, x, y ) => ( {
@@ -6034,451 +6422,6 @@ const atticBlockTypes: readonly MapObjectType[] = Object.freeze( [
 	},
 ] );
 
-const urbanBlockTypes: readonly MapObjectType[] = Object.freeze( [
-	{
-		name: `Ground`,
-		create: ( id, x, y ) => ( {
-			id: id,
-			x: x,
-			y: y,
-			width: 1,
-			height: 1,
-		} ),
-		generateHighlight: ( object: MapObject ) => {
-			return [
-				{
-					x: object.xBlocks(),
-					y: object.yBlocks(),
-					width: object.widthBlocks(),
-					height: object.heightBlocks(),
-				},
-			];
-		},
-		generateTiles: ( object: MapObject ) => {
-			const list: GraphicTile[] = [];
-
-			// Generate tiles for sidewalk top.
-			for ( let x = object.xTiles(); x < object.rightTiles(); x += tilesPerBlock ) {
-				list.push( createTile( {
-					x,
-					y: object.yTiles(),
-					srcWidth: tilesPerBlock,
-					srcy: 0,
-				} ) );
-				list.push( createTile( {
-					x,
-					y: object.yTiles() + 1,
-					srcx: 2,
-					srcy: 0,
-				} ) );
-				list.push( createTile( {
-					x: x + 1,
-					y: object.yTiles() + 1,
-					srcx: 2,
-					srcy: 0,
-				} ) );
-			}
-
-			// Render dirt center.
-			for ( let y = object.yTiles() + tilesPerBlock; y < object.bottomTiles(); y++ ) {
-				for ( let x = object.xTiles(); x < object.rightTiles(); x++ ) {
-					list.push( createTile( {
-						x,
-						y,
-						srcx: 3,
-						srcy: 0,
-					} ) );
-				}
-			}
-
-			return list;
-		},
-		exportData: [
-			{ type: DataType.Uint16, key: `id` },
-			{ type: DataType.Uint16, key: `x` },
-			{ type: DataType.Uint16, key: `y` },
-			{ type: DataType.Uint16, key: `width` },
-			{ type: DataType.Uint8, key: `height` },
-		],
-		options: [
-			{
-				title: `X`,
-				key: `x`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Y`,
-				key: `y`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Width`,
-				key: `width`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 1,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Height`,
-				key: `height`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 1,
-					max: Math.pow( 2, 8 ) - 1,
-				},
-			},
-		],
-	},
-	{
-		name: `Fire Hydrant`,
-		create: ( id, x, y ) => ( {
-			id: id,
-			x: x,
-			y: y,
-		} ),
-		generateHighlight: ( object: MapObject ) => {
-			return [
-				{
-					x: object.xBlocks(),
-					y: object.yBlocks(),
-					width: 1,
-					height: 1,
-				},
-			];
-		},
-		generateTiles: ( object: MapObject ) => {
-			const tiles: GraphicTile[] = [];
-			tiles.push( createTile( {
-				srcx: 13,
-				x: object.xTiles(),
-				y: object.yTiles(),
-				srcWidth: 2,
-			} ) );
-			tiles.push( createTile( {
-				srcx: 15,
-				x: object.xTiles(),
-				y: object.yTiles() + 1,
-				srcWidth: 2,
-			} ) );
-			return tiles;
-		},
-		exportData: [
-			{ type: DataType.Uint16, key: `id` },
-			{ type: DataType.Uint16, key: `x` },
-			{ type: DataType.Uint16, key: `y` },
-		],
-		options: [
-			{
-				title: `X`,
-				key: `x`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Y`,
-				key: `y`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-		],
-	},
-	{
-		name: `Building`,
-		create: ( id, x, y ) => ( {
-			id: id,
-			x: x,
-			y: y,
-			width: 6,
-			height: 3,
-			door: 2,
-		} ),
-		generateHighlight: ( object: MapObject ) => {
-			return [
-				{
-					x: object.xBlocks(),
-					y: object.yBlocks(),
-					width: object.widthBlocks(),
-					height: object.heightBlocks(),
-				},
-			];
-		},
-		generateTiles: ( object: MapObject ) => {
-			const ystart = object.yTiles();
-			const xstart = object.xTiles();
-			const yend = object.bottomTiles() - 1;
-			const xend = object.rightTiles() - 1;
-
-			const tiles: GraphicTile[] = [];
-
-			// Render top-left corner.
-			tiles.push( createTile( {
-				srcx: 22,
-				x: xstart,
-				y: ystart,
-			} ) );
-
-			// Render top-right corner.
-			tiles.push( createTile( {
-				srcx: 23,
-				x: xend,
-				y: ystart,
-			} ) );
-
-			// Render bottom-left corner.
-			tiles.push( createTile( {
-				srcx: 24,
-				x: xstart,
-				y: yend,
-			} ) );
-
-			// Render bottom-right corner.
-			tiles.push( createTile( {
-				srcx: 25,
-				x: xend,
-				y: yend,
-			} ) );
-
-			// Render top & bottom tiles.
-			for ( let x = xstart + 1; x < xend; x++ ) {
-				tiles.push( createTile( {
-					srcx: 18,
-					x: x,
-					y: ystart,
-				} ) );
-				tiles.push( createTile( {
-					srcx: 19,
-					x: x,
-					y: yend,
-				} ) );
-			}
-
-			// Render left & right tiles.
-			for ( let y = ystart + 1; y < yend; y++ ) {
-				tiles.push( createTile( {
-					srcx: 20,
-					x: xstart,
-					y: y,
-				} ) );
-				tiles.push( createTile( {
-					srcx: 21,
-					x: xend,
-					y: y,
-				} ) );
-			}
-
-			// Render center tiles.
-			for ( let y = ystart + 1; y < yend; y++ ) {
-				for ( let x = xstart + 1; x < xend; x++ ) {
-					tiles.push( createTile( {
-						srcx: 17,
-						x: x,
-						y: y,
-					} ) );
-				}
-			}
-
-			// Render door.
-			for ( let i = 3; i >= 0; i-- ) {
-				tiles.push( createTile( {
-					srcx: 47 - i * 2,
-					x: xstart + object.getProp( `door` ) * 2,
-					y: yend - i,
-					srcWidth: 2,
-				} ) );
-			}
-
-			return tiles;
-		},
-		exportData: [
-			{ type: DataType.Uint16, key: `id` },
-			{ type: DataType.Uint16, key: `x` },
-			{ type: DataType.Uint16, key: `y` },
-			{ type: DataType.Uint8, key: `width` },
-			{ type: DataType.Uint8, key: `height` },
-			{ type: DataType.Uint8, key: `door` },
-		],
-		options: [
-			{
-				title: `X`,
-				key: `x`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Y`,
-				key: `y`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Width`,
-				key: `width`,
-				type: `number`,
-				update: v => parseInt( v ),
-				extraUpdate: ( object, v ) => {
-					const door = object.getProp( `door` );
-					if ( door >= v - 1 ) {
-						return { door: v - 2 };
-					}
-					return {};
-				},
-				atts: {
-					min: 3,
-					max: Math.pow( 2, 8 ) - 1,
-				},
-			},
-			{
-				title: `Height`,
-				key: `height`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 3,
-					max: Math.pow( 2, 8 ) - 1,
-				},
-			},
-			{
-				title: `Door`,
-				key: `door`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 1,
-					max: ( object: MapObject ) => object.widthBlocks() - 2,
-				},
-			},
-		],
-	},
-	{
-		name: `Fence`,
-		create: ( id, x, y ) => ( {
-			id: id,
-			x: x,
-			y: y,
-			width: 4,
-			height: 3,
-		} ),
-		generateHighlight: ( object: MapObject ) => {
-			return [
-				{
-					x: object.xBlocks(),
-					y: object.yBlocks(),
-					width: object.widthBlocks(),
-					height: object.heightBlocks(),
-				},
-			];
-		},
-		generateTiles: ( object: MapObject ) => {
-			const tiles: GraphicTile[] = [];
-
-			// Render top row.
-			for ( let x = 0; x < object.widthBlocks(); x++ ) {
-				tiles.push( createTile( {
-					srcx: x % 3 === 0 ? 4 : 6,
-					x: object.xTiles() + x * 2,
-					y: object.yTiles(),
-					srcWidth: tilesPerBlock,
-				} ) );
-			}
-			for ( let y = 1; y < object.heightTiles(); y++ ) {
-				for ( let x = 0; x < object.widthBlocks(); x += 3 ) {
-					// Render leftmost column.
-					tiles.push( createTile( {
-						srcx: y === 1 ? 8 : ( y === 2 ? 11 : 12 ),
-						x: object.xTiles() + x * 2,
-						y: object.yTiles() + y,
-					} ) );
-
-					// Render center.
-					tiles.push( createTile( {
-						srcx: 9,
-						x: object.xTiles() + x * 2 + 1,
-						y: object.yTiles() + y,
-						srcWidth: 2,
-					} ) );
-					for ( let i = 3; i < 6; i++ ) {
-						tiles.push( createTile( {
-							srcx: 10,
-							x: object.xTiles() + x * 2 + i,
-							y: object.yTiles() + y,
-						} ) );
-					}
-				}
-			}
-
-			return tiles;
-		},
-		exportData: [
-			{ type: DataType.Uint16, key: `id` },
-			{ type: DataType.Uint16, key: `x` },
-			{ type: DataType.Uint16, key: `y` },
-			{ type: DataType.Uint16, key: `width` },
-		],
-		options: [
-			{
-				title: `X`,
-				key: `x`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Y`,
-				key: `y`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 0,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-			{
-				title: `Width`,
-				key: `width`,
-				type: `number`,
-				update: v => parseInt( v ),
-				atts: {
-					min: 4,
-					max: Math.pow( 2, 16 ) - 1,
-				},
-			},
-		],
-	},
-] );
-
 const spriteTypes: readonly MapObjectType[] = Object.freeze( [
 	{
 		name: `Player`,
@@ -7218,23 +7161,6 @@ const owSpriteTypes: readonly MapObjectType[] = Object.freeze( [
 	},
 ] );
 
-const generateBlockTypes = ( tilesetType : TileSetType ) => {
-	const types = [ ...universalBlockTypes ];
-	while ( types.length < 256 ) {
-		types.push( dummyType );
-	}
-	let tilesetObjects : MapObjectType[] = [];
-	switch ( tilesetType ) {
-		case TileSetType.urban:
-			tilesetObjects = [ ...urbanBlockTypes ];
-			break;
-		case TileSetType.attic:
-			tilesetObjects = [ ...atticBlockTypes ];
-			break;
-	}
-	return types.concat( tilesetObjects );
-};
-
 const createObject = ( object: MapObjectArgs ): MapObject => {
 	const {
 		type = 0,
@@ -7287,36 +7213,15 @@ const createTypeGenerator = (
 	type: indexStart + i,
 } ) ) );
 
-const getBlockTypeFactory = ( layerType: LayerType, tilesetType: TileSetType ): readonly MapObjectType[] => {
-	if ( layerType === LayerType.sprite ) {
-		return spriteTypes;
-	}
-	return generateBlockTypes( tilesetType );
+const getBlockTypeFactory = ( layerType: LayerType ): readonly MapObjectType[] => {
+	return ( layerType === LayerType.sprite ) ? spriteTypes : blockTypes;
 };
 
-const getBlockTypeFactoryOfType = (
-	layerType: LayerType,
-	tileType: LayerTileSetOption,
-	tilesetType: TileSetType,
-): readonly MapObjectTypeGenerator[] => {
-	let objects : readonly MapObjectType[] = [];
-	let startIndex = 0;
-	if ( layerType === LayerType.sprite ) {
-		objects = spriteTypes;
-	} else if ( tileType === LayerTileSetOption.universal ) {
-		objects = universalBlockTypes;
-	} else if ( tileType === LayerTileSetOption.tilesetSpecific ) {
-		switch ( tilesetType ) {
-			case ( TileSetType.urban ):
-				objects = urbanBlockTypes;
-			break;
-			case ( TileSetType.attic ):
-				objects = atticBlockTypes;
-			break;
-		}
-		startIndex = 256;
-	}
-	return Object.freeze( createTypeGenerator( objects, startIndex ) );
+const getBlockTypeFactoryOfType = ( layerType: LayerType ): readonly MapObjectTypeGenerator[] => {
+	const objects = ( layerType === LayerType.sprite )
+		? spriteTypes
+		: blockTypes;
+	return Object.freeze( createTypeGenerator( objects, 0 ) );
 };
 
 const getOverworldTypeFactory = ( type: OverworldLayerType ): readonly MapObjectType[] => {

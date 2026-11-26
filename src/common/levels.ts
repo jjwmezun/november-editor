@@ -18,17 +18,7 @@ import {
 	LvMapProps,
 	MapObject,
 	MapObjectArgs,
-	TileSetType,
 } from './types';
-
-const convertTileSetTypeToNumber = ( tileSetType: TileSetType ) : number => {
-	switch ( tileSetType ) {
-		case ( TileSetType.attic ):
-			return 1;
-		break;
-	}
-	return 0;
-};
 
 const convertBlockLayerDataToJSON = ( layer: Layer ): object => {
 	if ( ! ( `objects` in layer.data ) ) {
@@ -49,27 +39,16 @@ const convertLayerToJSON = ( layer: Layer ): object => {
 	};
 };
 
-const convertNumberToTileSetType = ( n: number ) : TileSetType => {
-	switch ( n ) {
-		case ( 1 ):
-			return TileSetType.attic;
-		break;
-	}
-	return TileSetType.urban;
-};
-
 const generateDataList = (
 	width: number = 0,
 	height: number = 0,
 	layerCount: number = 0,
 	palette: number = 0,
-	tileSetType: TileSetType = TileSetType.urban,
 ): ByteBlock[] => {
 	return [
 		{ type: DataType.Uint16, value: width },
 		{ type: DataType.Uint16, value: height },
 		{ type: DataType.Uint8, value: palette },
-		{ type: DataType.Uint8, value: convertTileSetTypeToNumber( tileSetType ) },
 		{ type: DataType.Uint8, value: layerCount },
 	];
 };
@@ -78,13 +57,11 @@ const getDataFromMapHeader = ( view: DataView ): LvMapByteProps => {
 	const width = view.getUint16( 0 );
 	const height = view.getUint16( 2 );
 	const palette = view.getUint8( 4 );
-	const tileSetType = view.getUint8( 5 );
-	const layerCount = view.getUint8( 6 );
+	const layerCount = view.getUint8( 5 );
 	return {
 		width,
 		height,
 		palette,
-		tileSetType,
 		layerCount,
 	};
 };
@@ -268,7 +245,6 @@ const createMap = (
 	height: number = 20,
 	layers: Layer[] = [],
 	palette: number = 0,
-	tileSetType: TileSetType = TileSetType.urban,
 ): LvMap => {
 	return Object.freeze( {
 		addLayer: ( type: LayerType ): LvMap => createMap(
@@ -276,7 +252,6 @@ const createMap = (
 			height,
 			[ ...layers, createBlankLayerOfType( type ) ],
 			palette,
-			tileSetType,
 		),
 		getHeightBlocks: () => height,
 		getHeightPixels: () => height * 16,
@@ -288,27 +263,24 @@ const createMap = (
 			height,
 			layers,
 			palette,
-			tileSetType,
 		} ),
-		getTilesetType: () => tileSetType,
 		removeLayer: ( index: number ) => {
 			const newLayers = [ ...layers ];
 			newLayers.splice( index, 1 );
-			return createMap( width, height, newLayers, palette, tileSetType );
+			return createMap( width, height, newLayers, palette );
 		},
 		switchLayers: ( a: number, b: number ): LvMap => {
 			const newLayers = [ ...layers ];
 			const temp = newLayers[ a ];
 			newLayers[ a ] = newLayers[ b ];
 			newLayers[ b ] = temp;
-			return createMap( width, height, newLayers, palette, tileSetType );
+			return createMap( width, height, newLayers, palette );
 		},
 		toJSON: () => ( {
 			width,
 			height,
 			layers: layers.map( convertLayerToJSON ),
 			palette,
-			tileSetType,
 		} ),
 		updateLayer: ( index: number ) => {
 			return {
@@ -317,21 +289,21 @@ const createMap = (
 					if ( `objects` in newLayers[ index ].data ) {
 						newLayers[ index ].data.objects.push( createObject( object ) );
 					}
-					return createMap( width, height, newLayers, palette, tileSetType );
+					return createMap( width, height, newLayers, palette );
 				},
 				removeObject: ( objectIndex: number ) => {
 					const newLayers = [ ...layers ];
 					if ( `objects` in newLayers[ index ].data ) {
 						newLayers[ index ].data.objects.splice( objectIndex, 1 );
 					}
-					return createMap( width, height, newLayers, palette, tileSetType );
+					return createMap( width, height, newLayers, palette );
 				},
 				updateBackgroundGraphics: ( newBackgroundTextureIndex: number ) => {
 					const newLayers = [ ...layers ];
 					if ( `graphics` in newLayers[ index ].data ) {
 						newLayers[ index ].data.graphics = newBackgroundTextureIndex;
 					}
-					return createMap( width, height, newLayers, palette, tileSetType );
+					return createMap( width, height, newLayers, palette );
 				},
 				updateObject: ( objectIndex: number, newObject: MapObjectArgs ) => {
 					const newLayers = [ ...layers ];
@@ -339,41 +311,23 @@ const createMap = (
 						newLayers[ index ].data.objects[ objectIndex ] =
 							newLayers[ index ].data.objects[ objectIndex ].update( newObject );
 					}
-					return createMap( width, height, newLayers, palette, tileSetType );
+					return createMap( width, height, newLayers, palette );
 				},
 				updateOption: ( key: string, value: unknown ) => {
 					const newLayers = [ ...layers ];
 					newLayers[ index ].data[ key ] = value;
-					return createMap( width, height, newLayers, palette, tileSetType );
+					return createMap( width, height, newLayers, palette );
 				},
 			};
 		},
 		updateHeight: ( newHeight: number ) => {
-			return createMap( width, newHeight, layers, palette, tileSetType );
+			return createMap( width, newHeight, layers, palette );
 		},
 		updatePalette: ( newPalette: number ) => {
-			return createMap( width, height, layers, newPalette, tileSetType );
-		},
-		updateTilesetType: ( newTileSetType: TileSetType ) => {
-			const newLayers = [ ...layers ];
-
-			// Clear block layers.
-			for ( let i = 0; i < newLayers.length; ++i ) {
-				if ( newLayers[ i ].type === LayerType.block
-					&& ( `objects` in newLayers[ i ].data )
-				) {
-					// @ts-expect-error - We literally just checked for this.
-					while ( newLayers[ i ].data.objects.length ) {
-						// @ts-expect-error - We literally just checked for this.
-						newLayers[ i ].data.objects.pop();
-					}
-				}
-			}
-
-			return createMap( width, height, newLayers, palette, newTileSetType );
+			return createMap( width, height, layers, newPalette );
 		},
 		updateWidth: ( newWidth: number ) => {
-			return createMap( newWidth, height, layers, palette, tileSetType );
+			return createMap( newWidth, height, layers, palette );
 		},
 	} );
 };
@@ -389,8 +343,7 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	const view = new DataView( data );
 
 	// Read width and height from buffer.
-	const { height, layerCount, palette, tileSetType, width } = getDataFromMapHeader( view );
-	const tileSetTypeValue = convertNumberToTileSetType( tileSetType );
+	const { height, layerCount, palette, width } = getDataFromMapHeader( view );
 
 	// Read layer data from buffer.
 	const layers: Layer[] = [];
@@ -449,7 +402,7 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 			}
 		} else {
 			// Initialize object with type’s default.
-			const typeFactory = getBlockTypeFactory( layerType, tileSetTypeValue );
+			const typeFactory = getBlockTypeFactory( layerType );
 			const object = typeFactory[ objectType ].create( 0, 0, 0 );
 
 			// Go thru each object data type, read from buffer, then move forward bytes read.
@@ -467,14 +420,14 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 			state = `readingType`;
 		}
 	}
-	return createMap( width, height, layers, palette, tileSetTypeValue );
+	return createMap( width, height, layers, palette );
 };
 
 const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
-	const { height, layers, palette, tileSetType, width } = map.getProps();
+	const { height, layers, palette, width } = map.getProps();
 
 	// Initialize data list with width, height, palette, & layers count.
-	const dataList = generateDataList( width, height, layers.length, palette, tileSetType );
+	const dataList = generateDataList( width, height, layers.length, palette );
 
 	layers.forEach( layer => {
 		// Add layer options.
@@ -498,7 +451,7 @@ const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
 				if ( ! ( `objects` in layer.data ) ) {
 					throw new Error( `Layer of type ${ layer.type } must have objects.` );
 				}
-				const typeFactory = getBlockTypeFactory( layer.type, map.getTilesetType() );
+				const typeFactory = getBlockTypeFactory( layer.type );
 
 				// For each object, add 2 bytes for type, then add bytes for each object data type
 				// & add each datum to data list.
@@ -537,13 +490,12 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 	let start = i;
 	let currentMap = 0;
 	while ( currentMap < count ) {
-		const tileSetType = convertNumberToTileSetType( view.getUint8( i + 5 ) );
-		const layerCount = view.getUint8( i + 6 );
+		const layerCount = view.getUint8( i + 5 );
 		let currentLayer = 0;
 		let currentLayerType = LayerType.block;
 		let state = `readingLayerOptions`;
 		let type = 0;
-		i += getMapHeaderSize(); // Move to bytes after width, height, palette, tileset type, & layer count.
+		i += getMapHeaderSize(); // Move to bytes after width, height, palette, & layer count.
 		while ( currentLayer < layerCount ) {
 			if ( state === `readingLayerOptions` ) {
 				currentLayerType = convertByteToLayerType( view.getUint8( i ) );
@@ -577,9 +529,7 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 				}
 			} else {
 				// Go thru each object data type, read from buffer, then move forward bytes read.
-				const typeFactory = getBlockTypeFactory(
-					currentLayerType, tileSetType,
-				);
+				const typeFactory = getBlockTypeFactory( currentLayerType );
 				const data = typeFactory[ type ].exportData;
 				data.forEach( ( { type } ) => {
 					i += getDataTypeSize( type );

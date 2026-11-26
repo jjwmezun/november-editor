@@ -8,7 +8,6 @@ import {
 	LayerRenderer,
 	PaletteList,
 	ShaderType,
-	TileSetType,
 	Layer,
 } from './types';
 import { createMat3 } from './mat';
@@ -62,7 +61,6 @@ const createBackgroundLayerRenderer = (
 	graphics: Graphics,
 	layerType: LayerType,
 	selectedPalette: number,
-	tilesetType: TileSetType,
 	mapWidth: number,
 	mapHeight: number,
 	layer: Layer,
@@ -214,7 +212,6 @@ const createObjectLayerRenderer = (
 	graphics: Graphics,
 	layerType: LayerType,
 	selectedPalette: number,
-	tilesetType: TileSetType,
 	mapWidth: number,
 	mapHeight: number,
 ): LayerRenderer => {
@@ -257,7 +254,7 @@ const createObjectLayerRenderer = (
 						);
 						float animation = 0.0;
 						if ( a_animation > 0.0 ) {
-							animation = mod( floor( u_animation / a_animation_speed ), a_animation ) / 64.0;
+							animation = mod( floor( u_animation / a_animation_speed ), a_animation ) / 128.0;
 						}
 						mat3 animation_model = mat3(
 							vec3( 1.0, 0.0, animation ),
@@ -310,18 +307,19 @@ const createObjectLayerRenderer = (
 	const paletteTexture = palettes.createTexture( ctx, 0 );
 
 	const textureIndex = layerType === LayerType.block ? 1 : 2;
-	const pixels = ( () => {
-		if ( layerType === LayerType.sprite ) {
-			return graphics.tilesets[ GraphicsTilesets.sprites ].getPixels();
-		}
-		const tilesetGfx = tilesetType === TileSetType.attic
-			? GraphicsTilesets.atticBlocks
-			: GraphicsTilesets.urbanBlocks;
-		return graphics.tilesets[ GraphicsTilesets.universalBlocks ].getPixels()
-			.concat( graphics.tilesets[ tilesetGfx ].getPixels() );
-	} )();
-	const tilesetTexture = createTexture( ctx, textureIndex, pixels, 64 * 8, 40 * 8 );
-	const textureHeight = layerType === LayerType.block ? 40 : 64;
+	const tileset = layerType === LayerType.sprite
+		? graphics.tilesets[ GraphicsTilesets.sprites ]
+		: graphics.tilesets[ GraphicsTilesets.global ];
+	const pixels = tileset.getPixels();
+	const tilesetTexture = createTexture(
+		ctx,
+		textureIndex,
+		pixels,
+		tileset.getWidthPixels(),
+		tileset.getHeightPixels(),
+	);
+	const textureHeight = 128;
+	const textureWidth = layerType === LayerType.block ? 128 : 64;
 
 	renderObject.addTextureUniform( `u_palette_texture`, 0, paletteTexture );
 	renderObject.addTextureUniform( `u_tileset_texture`, textureIndex, tilesetTexture );
@@ -366,11 +364,11 @@ const createObjectLayerRenderer = (
 			.rotateZ( convertDegreesToRadians( -rotate ) );
 		const texmodel = createMat3()
 			.translate( [
-				srcx / 64,
+				srcx / textureWidth,
 				srcy / textureHeight,
 			] )
 			.scale( [
-				1 / ( 64 / srcWidth ),
+				1 / ( textureWidth / srcWidth ),
 				1 / ( textureHeight / srcHeight ),
 			] );
 		return model.getList().concat( texmodel.getList() )
@@ -411,17 +409,17 @@ const createObjectLayerRenderer = (
 	renderObject.addInstanceAttribute( `a_animation_speed`, 1, ctx.FLOAT, false, 84, 80 );
 
 	const updateTexture = layerType === LayerType.block
-		? ( tilesetType: TileSetType ) => {
+		? () => {
 			program.use();
-			const pixels = ( () => {
-				const tilesetGfx = tilesetType === TileSetType.attic
-					? GraphicsTilesets.atticBlocks
-					: GraphicsTilesets.urbanBlocks;
-				return graphics.tilesets[ GraphicsTilesets.universalBlocks ].getPixels()
-					.concat( graphics.tilesets[ tilesetGfx ].getPixels() );
-			} )();
-			const tilesetTexture = createTexture( ctx, textureIndex, pixels, 64 * 8, 40 * 8 );
-
+			const tileset = graphics.tilesets[ GraphicsTilesets.global ];
+			const pixels = tileset.getPixels();
+			const tilesetTexture = createTexture(
+				ctx,
+				textureIndex,
+				pixels,
+				tileset.getWidthPixels(),
+				tileset.getHeightPixels(),
+			);
 			renderObject.addTextureUniform( `u_tileset_texture`, textureIndex, tilesetTexture );
 		}
 		: () => null;
@@ -446,11 +444,11 @@ const createObjectLayerRenderer = (
 			canvasHeight = height * 16;
 			updateModels();
 		},
-		updateObjects: ( objects: MapObject[], tilesetType: TileSetType ) => {
+		updateObjects: ( objects: MapObject[] ) => {
 			program.use();
 
 			// Generate tiles from objects.
-			const typeFactory = getBlockTypeFactory( layerType, tilesetType );
+			const typeFactory = getBlockTypeFactory( layerType );
 			tiles = [];
 			for ( let i = 0; i < objects.length; ++i ) {
 				const object = objects[ i ];
@@ -488,7 +486,6 @@ const createRainLayerRenderer = (
 	graphics: Graphics,
 	layerType: LayerType,
 	selectedPalette: number,
-	tilesetType: TileSetType,
 	mapWidth: number,
 	mapHeight: number,
 ): LayerRenderer => {
@@ -665,7 +662,6 @@ const createLayerRenderer = (
 	graphics: Graphics,
 	layerType: LayerType,
 	selectedPalette: number,
-	tilesetType: TileSetType,
 	mapWidth: number,
 	mapHeight: number,
 	layer: Layer,
@@ -679,7 +675,6 @@ const createLayerRenderer = (
 				graphics,
 				layerType,
 				selectedPalette,
-				tilesetType,
 				mapWidth,
 				mapHeight,
 			);
@@ -690,7 +685,6 @@ const createLayerRenderer = (
 				graphics,
 				layerType,
 				selectedPalette,
-				tilesetType,
 				mapWidth,
 				mapHeight,
 				layer,
@@ -702,7 +696,6 @@ const createLayerRenderer = (
 				graphics,
 				layerType,
 				selectedPalette,
-				tilesetType,
 				mapWidth,
 				mapHeight,
 			);

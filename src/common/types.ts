@@ -135,10 +135,8 @@ enum GraphicsGeneral {
 }
 
 enum GraphicsTilesets {
-	atticBlocks = 0,
+	global = 0,
 	sprites = 1,
-	universalBlocks = 2,
-	urbanBlocks = 3,
 }
 
 interface GraphicTile {
@@ -179,15 +177,10 @@ interface LayerRenderer {
 	updateAnimationFrame: ( frame: number ) => void;
 	updateBackground: ( background: number ) => void;
 	updateDimensions: ( width: number, height: number ) => void;
-	updateObjects: ( objects: MapObject[], tilesetType: TileSetType ) => void;
+	updateObjects: ( objects: MapObject[] ) => void;
 	updatePalette: ( palette: number ) => void;
 	updateScrollX: ( layerScrollX: number, windowScrollX: number, mapWidth: number ) => void;
-	updateTexture: ( tilesetType : TileSetType ) => void;
-}
-
-enum LayerTileSetOption {
-	universal = `universal`,
-	tilesetSpecific = `tilesetSpecific`,
+	updateTexture: () => void;
 }
 
 enum LayerType {
@@ -261,14 +254,12 @@ interface LvMap {
 	getProps: () => LvMapProps,
 	getWidthBlocks: () => number,
 	getWidthPixels: () => number,
-	getTilesetType: () => TileSetType,
 	removeLayer: ( index: number ) => LvMap,
 	switchLayers: ( a: number, b: number ) => LvMap,
 	toJSON: () => object,
 	updateLayer: ( index: number ) => LvMapLayerUpdater,
 	updateHeight: ( newHeight: number ) => LvMap,
 	updatePalette: ( newPalette: number ) => LvMap,
-	updateTilesetType: ( newTileSetType: TileSetType ) => LvMap,
 	updateWidth: ( newWidth: number ) => LvMap,
 }
 
@@ -277,7 +268,6 @@ interface LvMapByteProps {
 	height: number,
 	layerCount: number,
 	palette: number,
-	tileSetType: number,
 }
 
 interface LvMapLayerUpdater {
@@ -294,7 +284,6 @@ interface LvMapProps {
 	height: number,
 	layers: Layer[],
 	palette: number,
-	tileSetType: TileSetType,
 }
 
 interface MapEditorProps {
@@ -379,17 +368,17 @@ interface MapRenderer {
 	updateBackground: ( selectedLayer: number, background: number ) => void,
 	updateDimensions: ( width: number, height: number ) => void,
 	updateGridOpacity: ( opacity: number ) => void,
-	updateLayerObjects: ( layer: number, objects: MapObject[], tilesetType : TileSetType ) => void,
+	updateLayerObjects: ( layer: number, objects: MapObject[] ) => void,
 	updateMagnification: ( width: number, height: number, magnification: number ) => void,
 	updatePalette: ( palette: number ) => void,
-	addLayer: ( layer: Layer, selectedPalette: number, tilesetType : TileSetType ) => void,
+	addLayer: ( layer: Layer, selectedPalette: number ) => void,
 	removeLayer: ( layer: number ) => void,
 	setSelectedLayer: ( selectedLayer: number ) => void,
 	setSelectedObject: ( i: number | null, objects: MapObject[], layerType: LayerType ) => void,
 	setSelectedTile: ( x: number | null, y: number | null ) => void,
 	switchLayers: ( layer1: number, layer2: number ) => void,
 	updateScrollX: ( windowScrollX: number, map: LvMap ) => void,
-	updateTexture: ( tilesetType : TileSetType ) => void,
+	updateTexture: () => void,
 }
 
 interface Mat3 {
@@ -775,11 +764,6 @@ interface TileRendererArgs {
 	h?: number,
 }
 
-enum TileSetType {
-	attic = `attic`,
-	urban = `urban`
-}
-
 interface WebGL2Program {
 	getAttribLocation: ( name: string ) => number;
 	setUniform1f: ( name: string, value: number ) => void;
@@ -834,7 +818,6 @@ export {
 	GraphicsType,
 	GraphicsTypeInfo,
 	Layer,
-	LayerTileSetOption,
 	LayerType,
 	Level,
 	LevelData,
@@ -896,6 +879,5 @@ export {
 	TileGridRenderer,
 	TileRenderer,
 	TileRendererArgs,
-	TileSetType,
 	WebGL2Program,
 };
