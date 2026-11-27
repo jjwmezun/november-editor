@@ -51,35 +51,14 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 		generateTiles: ( object: MapObject ) => {
 			const tiles: GraphicTile[] = [];
 
-			for ( let y = object.yTiles(); y < object.bottomTiles(); y += tilesPerBlock ) {
-				for ( let x = object.xTiles(); x < object.rightTiles(); x += tilesPerBlock ) {
+			for ( let y = object.yBlocks(); y < object.bottomBlocks(); ++y ) {
+				for ( let x = object.xBlocks(); x < object.rightBlocks(); ++x ) {
 					tiles.push( createTile( {
 						animation: 5,
-						srcx: 0,
-						srcy: 1,
+						srcx: 1,
+						srcy: 0,
 						x,
 						y,
-					} ) );
-					tiles.push( createTile( {
-						animation: 5,
-						srcx: 5,
-						srcy: 1,
-						x: x + 1,
-						y,
-					} ) );
-					tiles.push( createTile( {
-						animation: 5,
-						srcx: 10,
-						srcy: 1,
-						x,
-						y: y + 1,
-					} ) );
-					tiles.push( createTile( {
-						animation: 5,
-						srcx: 15,
-						srcy: 1,
-						x: x + 1,
-						y: y + 1,
 					} ) );
 				}
 			}
@@ -634,66 +613,66 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			const tiles: GraphicTile[] = [];
 
 			tiles.push( createTile( {
-				srcx: 1,
-				srcy: 0,
-				x: object.xTiles(),
-				y: object.yTiles(),
+				srcx: 0,
+				srcy: 3,
+				x: object.xBlocks(),
+				y: object.yBlocks(),
 			} ) );
 
 			tiles.push( createTile( {
-				srcx: 3,
-				srcy: 0,
-				x: object.rightTiles() - 1,
-				y: object.yTiles(),
+				srcx: 2,
+				srcy: 3,
+				x: object.rightBlocks() - 1,
+				y: object.yBlocks(),
 			} ) );
 
 			tiles.push( createTile( {
-				srcx: 7,
-				srcy: 0,
-				x: object.xTiles(),
-				y: object.bottomTiles() - 1,
+				srcx: 6,
+				srcy: 3,
+				x: object.xBlocks(),
+				y: object.bottomBlocks() - 1,
 			} ) );
 
 			tiles.push( createTile( {
-				srcx: 9,
-				srcy: 0,
-				x: object.rightTiles() - 1,
-				y: object.bottomTiles() - 1,
+				srcx: 8,
+				srcy: 3,
+				x: object.rightBlocks() - 1,
+				y: object.bottomBlocks() - 1,
 			} ) );
 
-			for ( let x = object.xTiles() + 1; x < object.rightTiles() - 1; ++x ) {
+			for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; ++x ) {
 				tiles.push( createTile( {
-					srcx: 2,
-					srcy: 0,
+					srcx: 1,
+					srcy: 3,
 					x,
-					y: object.yTiles(),
+					y: object.yBlocks(),
 				} ) );
 				tiles.push( createTile( {
-					srcx: 8,
-					srcy: 0,
+					srcx: 7,
+					srcy: 3,
 					x,
-					y: object.bottomTiles() - 1,
+					y: object.bottomBlocks() - 1,
 				} ) );
 			}
 
-			for ( let y = object.yTiles() + 1; y < object.bottomTiles() - 1; ++y ) {
+			for ( let y = object.yBlocks() + 1; y < object.bottomBlocks() - 1; ++y ) {
 				tiles.push( createTile( {
-					srcx: 4,
-					srcy: 0,
-					x: object.xTiles(),
+					srcx: 3,
+					srcy: 3,
+					x: object.xBlocks(),
 					y,
 				} ) );
 				tiles.push( createTile( {
-					srcx: 6,
-					srcy: 0,
-					x: object.rightTiles() - 1,
+					srcx: 5,
+					srcy: 3,
+					x: object.rightBlocks() - 1,
 					y,
 				} ) );
 
-				for ( let x = object.xTiles() + 1; x < object.rightTiles() - 1; ++x ) {
+				for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; ++x ) {
 					tiles.push( createTile( {
-						srcx: 5,
-						srcy: 0,
+						srcx: 4,
+						srcy: 3,
 						x,
 						y,
 					} ) );
@@ -2125,35 +2104,23 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			const list: GraphicTile[] = [];
 
 			// Generate tiles for sidewalk top.
-			for ( let x = object.xTiles(); x < object.rightTiles(); x += tilesPerBlock ) {
+			for ( let x = object.xBlocks(); x < object.rightBlocks(); ++x ) {
 				list.push( createTile( {
 					x,
-					y: object.yTiles(),
-					srcWidth: tilesPerBlock,
-					srcy: 0,
-				} ) );
-				list.push( createTile( {
-					x,
-					y: object.yTiles() + 1,
-					srcx: 2,
-					srcy: 0,
-				} ) );
-				list.push( createTile( {
-					x: x + 1,
-					y: object.yTiles() + 1,
-					srcx: 2,
+					y: object.yBlocks(),
+					srcx: 32,
 					srcy: 0,
 				} ) );
 			}
 
 			// Render dirt center.
-			for ( let y = object.yTiles() + tilesPerBlock; y < object.bottomTiles(); y++ ) {
-				for ( let x = object.xTiles(); x < object.rightTiles(); x++ ) {
+			for ( let y = object.yBlocks() + 1; y < object.bottomBlocks(); ++y ) {
+				for ( let x = object.xBlocks(); x < object.rightBlocks(); ++x ) {
 					list.push( createTile( {
 						x,
 						y,
-						srcx: 3,
-						srcy: 0,
+						srcx: 32,
+						srcy: 1,
 					} ) );
 				}
 			}
@@ -2566,33 +2533,31 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 		generateTiles: ( object: MapObject ) => {
 			const tiles: GraphicTile[] = [];
 
-			for ( let x = 0; x < object.widthTiles(); ++x ) {
-				let srcxadd = ( x + 2 ) % 4;
+			for ( let x = 0; x < object.widthBlocks(); ++x ) {
 				tiles.push( createTile( {
-					srcx: 14 + srcxadd,
-					srcy: 0,
-					x: object.xTiles() + x,
-					y: object.yTiles() + 1,
+					srcx: x % 2 === 0 ? 3 : 4,
+					srcy: 4,
+					x: object.xBlocks() + x,
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 2,
+				} ) );
+				tiles.push( createTile( {
+					srcx: x % 2 === 0 ? 5 : 6,
+					srcy: 8,
+					x: object.xBlocks() + x,
+					y: object.yBlocks() + 1,
 					srcWidth: 1,
 					srcHeight: 1,
+					priority: 0.25,
 				} ) );
-				srcxadd = ( x + 1 ) % 4;
 				tiles.push( createTile( {
-					srcx: 15 + srcxadd,
-					srcy: 1,
-					x: object.xTiles() + x,
-					y: object.yTiles() + 2,
+					srcx: x % 2 === 0 ? 3 : 4,
+					srcy: 6,
+					x: object.xBlocks() + x,
+					y: object.yBlocks() + 2,
 					srcWidth: 1,
-					srcHeight: 1,
-				} ) );
-				srcxadd = x % 4;
-				tiles.push( createTile( {
-					srcx: 16 + srcxadd,
-					srcy: 2,
-					x: object.xTiles() + x,
-					y: object.yTiles() + 3,
-					srcWidth: 1,
-					srcHeight: 4,
+					srcHeight: 2,
 					priority: 0.25,
 				} ) );
 			}
@@ -6444,10 +6409,10 @@ const spriteTypes: readonly MapObjectType[] = Object.freeze( [
 		},
 		generateTiles: ( object: MapObject ) => [
 			createTile( {
-				x: object.xTiles(),
-				y: object.yTiles(),
-				srcWidth: tilesPerBlock,
-				srcHeight: tilesPerBlock * 2,
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 2,
 				flipx: true,
 			} ),
 		],

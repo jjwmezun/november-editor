@@ -254,7 +254,7 @@ const createObjectLayerRenderer = (
 						);
 						float animation = 0.0;
 						if ( a_animation > 0.0 ) {
-							animation = mod( floor( u_animation / a_animation_speed ), a_animation ) / 128.0;
+							animation = mod( floor( u_animation / a_animation_speed ), a_animation ) / 64.0;
 						}
 						mat3 animation_model = mat3(
 							vec3( 1.0, 0.0, animation ),
@@ -318,8 +318,8 @@ const createObjectLayerRenderer = (
 		tileset.getWidthPixels(),
 		tileset.getHeightPixels(),
 	);
-	const textureHeight = 128;
-	const textureWidth = layerType === LayerType.block ? 128 : 64;
+	const textureHeight = 64;
+	const textureWidth = layerType === LayerType.block ? 64 : 32;
 
 	renderObject.addTextureUniform( `u_palette_texture`, 0, paletteTexture );
 	renderObject.addTextureUniform( `u_tileset_texture`, textureIndex, tilesetTexture );
@@ -350,8 +350,8 @@ const createObjectLayerRenderer = (
 			animationSpeed,
 			rotate,
 		} = tile;
-		const modelWidth = ( 8 / canvasWidth ) * srcWidth;
-		const modelHeight = ( 8 / canvasHeight ) * srcHeight;
+		const modelWidth = ( 16 / canvasWidth ) * srcWidth;
+		const modelHeight = ( 16 / canvasHeight ) * srcHeight;
 		const model = createMat3()
 			.translate( [
 				-1 + ( 1 + ( 2 / srcWidth ) * x ) * modelWidth,
@@ -455,9 +455,6 @@ const createObjectLayerRenderer = (
 				const objectTiles = typeFactory[ object.type() ].generateTiles( object, [] );
 				for ( let j = 0; j < objectTiles.length; ++j ) {
 					const tile = objectTiles[ j ];
-					if ( object.type() > 255 ) {
-						tile.srcy += 8;
-					}
 					tiles.push( tile );
 				}
 			}
