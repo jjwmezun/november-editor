@@ -66,7 +66,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -173,7 +172,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -280,7 +278,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -383,7 +380,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -460,7 +456,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -541,7 +536,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -682,7 +676,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -771,7 +764,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -862,7 +854,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -954,7 +945,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1057,7 +1047,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1156,7 +1145,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -1241,7 +1229,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1350,7 +1337,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1451,7 +1437,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -1528,7 +1513,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -1605,7 +1589,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -1682,7 +1665,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -1761,7 +1743,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1855,7 +1836,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -1949,7 +1929,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -2043,7 +2022,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -2128,7 +2106,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return list;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint16, key: `width` },
@@ -2211,7 +2188,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -2346,7 +2322,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -2473,7 +2448,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint16, key: `width` },
@@ -2565,7 +2539,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -2678,7 +2651,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -2895,7 +2867,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -3083,7 +3054,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -3289,7 +3259,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -3519,7 +3488,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -3764,7 +3732,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -3962,7 +3929,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -4223,7 +4189,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -4453,7 +4418,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -4592,7 +4556,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -4734,7 +4697,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -4881,7 +4843,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -5023,7 +4984,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -5335,7 +5295,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 		],
@@ -5478,7 +5437,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Int16, key: `x` },
 			{ type: DataType.Int16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
@@ -5552,7 +5510,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 			{ type: DataType.Uint8, key: `width` },
@@ -5626,9 +5583,8 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			return tiles;
 		},
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
-			{ type: DataType.Uint16, key: `x` },
-			{ type: DataType.Uint16, key: `y` },
+			{ type: DataType.Int16, key: `x` },
+			{ type: DataType.Int16, key: `y` },
 			{ type: DataType.Uint8, key: `height` },
 		],
 		options: [
@@ -5766,7 +5722,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -5897,7 +5852,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -6018,7 +5972,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -6148,7 +6101,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -6253,7 +6205,6 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -6358,7 +6309,609 @@ const blockTypes: readonly MapObjectType[] = Object.freeze( [
 			} ),
 		],
 		exportData: [
-			{ type: DataType.Uint16, key: `id` },
+			{ type: DataType.Int16, key: `x` },
+			{ type: DataType.Int16, key: `y` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Forest Ground`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 2,
+			height: 3,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const tiles: GraphicTile[] = [];
+
+			tiles.push( createTile( {
+				srcx: 16,
+				srcy: 4,
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 2,
+			} ) );
+
+			tiles.push( createTile( {
+				srcx: 18,
+				srcy: 4,
+				x: object.rightBlocks() - 1,
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 2,
+			} ) );
+
+			tiles.push( createTile( {
+				srcx: 16,
+				srcy: 7,
+				x: object.xBlocks(),
+				y: object.bottomBlocks() - 1,
+				srcWidth: 1,
+				srcHeight: 1,
+			} ) );
+
+			tiles.push( createTile( {
+				srcx: 18,
+				srcy: 7,
+				x: object.rightBlocks() - 1,
+				y: object.bottomBlocks() - 1,
+				srcWidth: 1,
+				srcHeight: 1,
+			} ) );
+
+			for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; x++ ) {
+				tiles.push( createTile( {
+					srcx: 17,
+					srcy: 4,
+					x: x,
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 2,
+				} ) );
+
+				tiles.push( createTile( {
+					srcx: 17,
+					srcy: 7,
+					x: x,
+					y: object.bottomBlocks() - 1,
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+			}
+
+			for ( let y = object.yBlocks() + 2; y < object.bottomBlocks() - 1; y++ ) {
+				tiles.push( createTile( {
+					srcx: 16,
+					srcy: 6,
+					x: object.xBlocks(),
+					y: y,
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				tiles.push( createTile( {
+					srcx: 18,
+					srcy: 6,
+					x: object.rightBlocks() - 1,
+					y: y,
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; x++ ) {
+					tiles.push( createTile( {
+						srcx: 17,
+						srcy: 6,
+						x: x,
+						y: y,
+						srcWidth: 1,
+						srcHeight: 2,
+					} ) );
+				}
+			}
+
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Int16, key: `x` },
+			{ type: DataType.Int16, key: `y` },
+			{ type: DataType.Uint8, key: `width` },
+			{ type: DataType.Uint8, key: `height` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: -Math.pow( 2, 8 ),
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: -Math.pow( 2, 8 ),
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Width`,
+				key: `width`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 2,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Height`,
+				key: `height`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 3,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Tree Stump`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 2,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const tiles: GraphicTile[] = [];
+
+			if ( object.heightBlocks() === 1 ) {
+				tiles.push( createTile( {
+					srcx: 16,
+					srcy: 8,
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; x++ ) {
+					tiles.push( createTile( {
+						srcx: 17,
+						srcy: 8,
+						x: x,
+						y: object.yBlocks(),
+						srcWidth: 1,
+						srcHeight: 1,
+					} ) );
+				}
+
+				tiles.push( createTile( {
+					srcx: 18,
+					srcy: 8,
+					x: object.rightBlocks() - 1,
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+			} else {
+				tiles.push( createTile( {
+					srcx: 16,
+					srcy: 11,
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				tiles.push( createTile( {
+					srcx: 18,
+					srcy: 11,
+					x: object.rightBlocks() - 1,
+					y: object.yBlocks(),
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				tiles.push( createTile( {
+					srcx: 16,
+					srcy: 13,
+					x: object.xBlocks(),
+					y: object.bottomBlocks() - 1,
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				tiles.push( createTile( {
+					srcx: 18,
+					srcy: 13,
+					x: object.rightBlocks() - 1,
+					y: object.bottomBlocks() - 1,
+					srcWidth: 1,
+					srcHeight: 1,
+				} ) );
+
+				for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; x++ ) {
+					tiles.push( createTile( {
+						srcx: 17,
+						srcy: 11,
+						x: x,
+						y: object.yBlocks(),
+						srcWidth: 1,
+						srcHeight: 2,
+					} ) );
+
+					tiles.push( createTile( {
+						srcx: 17,
+						srcy: 13,
+						x: x,
+						y: object.bottomBlocks() - 1,
+						srcWidth: 1,
+						srcHeight: 1,
+					} ) );
+				}
+
+				for ( let y = object.yBlocks() + 1; y < object.bottomBlocks() - 1; y++ ) {
+					tiles.push( createTile( {
+						srcx: 16,
+						srcy: 12,
+						x: object.xBlocks(),
+						y: y,
+						srcWidth: 1,
+						srcHeight: 1,
+					} ) );
+
+					tiles.push( createTile( {
+						srcx: 18,
+						srcy: 12,
+						x: object.rightBlocks() - 1,
+						y: y,
+						srcWidth: 1,
+						srcHeight: 1,
+					} ) );
+
+					for ( let x = object.xBlocks() + 1; x < object.rightBlocks() - 1; x++ ) {
+						tiles.push( createTile( {
+							srcx: 17,
+							srcy: 12,
+							x: x,
+							y: y,
+							srcWidth: 1,
+							srcHeight: 1,
+						} ) );
+					}
+				}
+			}
+
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Int16, key: `x` },
+			{ type: DataType.Int16, key: `y` },
+			{ type: DataType.Uint8, key: `width` },
+			{ type: DataType.Uint8, key: `height` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: -Math.pow( 2, 8 ),
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: -Math.pow( 2, 8 ),
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Width`,
+				key: `width`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 2,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+			{
+				title: `Height`,
+				key: `height`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 1,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Pumpkin`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 1,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => [
+			createTile( {
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 1,
+				srcx: 23,
+				srcy: 4,
+			} ),
+		],
+		exportData: [
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Tree Trunk`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 1,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => {
+			const tiles: GraphicTile[] = [];
+
+			for ( let y = object.yBlocks(); y < object.bottomBlocks(); y++ ) {
+				tiles.push( createTile( {
+					srcx: 22,
+					srcy: 5,
+					x: object.xBlocks(),
+					y,
+					srcWidth: 1,
+					srcHeight: 1,
+					priority: 0.25,
+				} ) );
+			}
+
+			return tiles;
+		},
+		exportData: [
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+			{ type: DataType.Uint8, key: `height` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Height`,
+				key: `height`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 1,
+					max: Math.pow( 2, 8 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Short Tree Bough ( Left )`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 2,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => [
+			createTile( {
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcWidth: 2,
+				srcHeight: 1,
+				srcx: 22,
+				srcy: 6,
+			} ),
+		],
+		exportData: [
+			{ type: DataType.Uint16, key: `x` },
+			{ type: DataType.Uint16, key: `y` },
+		],
+		options: [
+			{
+				title: `X`,
+				key: `x`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+			{
+				title: `Y`,
+				key: `y`,
+				type: `number`,
+				update: v => parseInt( v ),
+				atts: {
+					min: 0,
+					max: Math.pow( 2, 16 ) - 1,
+				},
+			},
+		],
+	},
+	{
+		name: `Short Tree Bough ( Right )`,
+		create: ( id, x, y ) => ( {
+			id: id,
+			x: x,
+			y: y,
+			width: 2,
+			height: 1,
+		} ),
+		generateHighlight: ( object: MapObject ) => {
+			return [
+				{
+					x: object.xBlocks(),
+					y: object.yBlocks(),
+					width: object.widthBlocks(),
+					height: object.heightBlocks(),
+				},
+			];
+		},
+		generateTiles: ( object: MapObject ) => [
+			createTile( {
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 1,
+				srcx: 23,
+				srcy: 6,
+				flipx: true,
+			} ),
+			createTile( {
+				x: object.xBlocks() + 1,
+				y: object.yBlocks(),
+				srcWidth: 1,
+				srcHeight: 1,
+				srcx: 22,
+				srcy: 6,
+				flipx: true,
+			} ),
+		],
+		exportData: [
 			{ type: DataType.Uint16, key: `x` },
 			{ type: DataType.Uint16, key: `y` },
 		],
@@ -7179,6 +7732,7 @@ const createTypeGenerator = (
 } ) ) );
 
 const getBlockTypeFactory = ( layerType: LayerType ): readonly MapObjectType[] => {
+	console.log(blockTypes);
 	return ( layerType === LayerType.sprite ) ? spriteTypes : blockTypes;
 };
 
