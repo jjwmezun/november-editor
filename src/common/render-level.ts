@@ -1,5 +1,6 @@
 import { getBlockTypeFactory } from './objects';
 import {
+	BackgroundColor,
 	Graphics,
 	Layer,
 	LvMap,
@@ -20,6 +21,7 @@ import {
 } from './render';
 import createLayerRenderer from './render-layer';
 import { createObjectRenderer } from './render-objects';
+import createBackgroundColorRenderer from './render-background-color';
 
 const createMapRenderer = (
 	ctx: WebGL2RenderingContext,
@@ -33,10 +35,16 @@ const createMapRenderer = (
 	mapWidth: number,
 	mapHeight: number,
 	magnification: number,
+	backgroundColor: BackgroundColor,
 ): MapRenderer => {
 	ctx.enable( ctx.BLEND );
 	ctx.blendFunc( ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA );
 	ctx.viewport( 0, 0, mapWidth * 16 * magnification, mapHeight * 16 * magnification );
+
+	let backgroundColorRenderer = createBackgroundColorRenderer(
+		ctx,
+		backgroundColor,
+	);
 
 	let blockRenderer = createObjectRenderer(
 		ctx,
@@ -384,6 +392,7 @@ const createMapRenderer = (
 		render: () => {
 			ctx.clear( ctx.COLOR_BUFFER_BIT | ctx.DEPTH_BUFFER_BIT );
 			ctx.clearColor( 0.0, 0.0, 0.0, 0.0 );
+			backgroundColorRenderer.render();
 			backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
 				layerRenderer.render();
 			} );
@@ -412,6 +421,12 @@ const createMapRenderer = (
 				mapWidth,
 				mapHeight,
 				backgroundLayers.get( selectedLayer ),
+			);
+		},
+		updateBackgroundColor: ( backgroundColor: BackgroundColor ) => {
+			backgroundColorRenderer = createBackgroundColorRenderer(
+				ctx,
+				backgroundColor,
 			);
 		},
 		updateBlocks: ( blocks: readonly MapObject[] ) => {

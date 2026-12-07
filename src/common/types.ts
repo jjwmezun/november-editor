@@ -1,3 +1,29 @@
+interface BackgroundColor {
+	get1stColor: () => Color,
+	get2ndColor: () => Color,
+	getType: () => BackgroundColorType,
+	toJSON: () => object,
+	update1stColor: ( newColor: Color ) => BackgroundColor,
+	update2ndColor: ( newColor: Color ) => BackgroundColor,
+	updateType: ( newType: BackgroundColorType ) => BackgroundColor,
+}
+
+interface BackgroundColorRenderer {
+	render: () => void,
+}
+
+enum BackgroundColorType {
+	flat = `flat`,
+	toTop = `toTop`,
+	toTopRight = `toTopRight`,
+	toRight = `toRight`,
+	toBottomRight = `toBottomRight`,
+	toBottom = `toBottom`,
+	toBottomLeft = `toBottomLeft`,
+	toLeft = `toLeft`,
+	toTopLeft = `toTopLeft`,
+}
+
 interface ByteBlock {
 	type: DataType,
 	value: number,
@@ -16,9 +42,17 @@ interface CharItem {
 interface Color {
 	encode: () => ByteBlock,
 	getList: () => number[],
+	getOpenGLValue: () => ColorValue,
 	hex: () => string,
 	rgba: () => string,
 	toJSON: () => object,
+}
+
+interface ColorValue {
+	r: number,
+	g: number,
+	b: number,
+	a: number,
 }
 
 interface ColorSelectorProps {
@@ -262,6 +296,7 @@ interface LevelProps { name: string, goal: Goal, maps: ArrayBuffer[] }
 interface LvMap {
 	addBlock( o: MapObjectArgs ): LvMap,
 	addSprite( o: MapObjectArgs ): LvMap,
+	getBackgroundColor: () => BackgroundColor,
 	getBlocks: () => readonly MapObject[],
 	getHeightBlocks: () => number,
 	getHeightPixels: () => number,
@@ -273,6 +308,7 @@ interface LvMap {
 	removeSprite: ( index: number ) => LvMap,
 	toJSON: () => object,
 	updateBlock: ( index: number, o: MapObjectArgs ) => LvMap,
+	updateBackgroundColor: ( newType: BackgroundColor ) => LvMap,
 	updateBackgroundLayer: ( index: number, newLayer: Layer ) => LvMap,
 	updateHeight: ( newHeight: number ) => LvMap,
 	updateForegroundLayer: ( index: number, newLayer: Layer ) => LvMap,
@@ -282,12 +318,14 @@ interface LvMap {
 }
 
 interface LvMapByteProps {
+	backgroundColor: BackgroundColor,
 	width: number,
 	height: number,
 	palette: number,
 }
 
 interface LvMapProps {
+	backgroundColor: BackgroundColor,
 	backgroundLayers: LayerList,
 	foregroundLayers: LayerList,
 	height: number,
@@ -384,6 +422,7 @@ interface MapRenderer {
 	render: () => void,
 	updateAnimationFrame: ( frame: number ) => void,
 	updateBackground: ( selectedLayer: number, backgroundLayers: LayerList ) => void,
+	updateBackgroundColor: ( backgroundColor: BackgroundColor ) => void,
 	updateBlocks: ( blocks: readonly MapObject[] ) => void,
 	updateDimensions: ( width: number, height: number, magnification: number ) => void,
 	updateForeground: ( selectedLayer: number, foregroundLayers: LayerList ) => void,
@@ -820,10 +859,14 @@ declare global {
 }
 
 export {
+	BackgroundColor,
+	BackgroundColorRenderer,
+	BackgroundColorType,
 	ByteBlock,
 	ByteBlockRef,
 	CharItem,
 	Color,
+	ColorValue,
 	ColorSelectorProps,
 	Coordinates,
 	DataType,

@@ -42,7 +42,16 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 
 	const { graphics, maps, palettes, selectedMap, selectedMapIndex, setSelectedMap, setMaps } = props;
 
-	const { backgroundLayers, blocks, foregroundLayers, height, palette, sprites, width } = selectedMap.getProps();
+	const {
+		backgroundColor,
+		backgroundLayers,
+		blocks,
+		foregroundLayers,
+		height,
+		palette,
+		sprites,
+		width,
+	} = selectedMap.getProps();
 
 	const objectType = mapEditorMode === MapEditorMode.block
 		? ObjectType.block
@@ -492,6 +501,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			width,
 			height,
 			magnification,
+			backgroundColor,
 		) );
 	}, [ canvasRef.current ] );
 
@@ -605,6 +615,14 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		renderer.updateBlocks( blocks );
 		renderer.updateSprites( sprites );
 	}, [ renderer ] );
+
+	useEffect( () => {
+		if ( ! renderer ) {
+			return;
+		}
+
+		renderer.updateBackgroundColor( backgroundColor );
+	}, [ backgroundColor, renderer ] );
 
 	return <div>
 		<MapOptions

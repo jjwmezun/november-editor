@@ -1,5 +1,6 @@
 
 import {
+	Color,
 	RenderObject,
 	Shader,
 	WebGL2Program,
@@ -88,6 +89,65 @@ const addAttributeToProgram = (
 	ctx.enableVertexAttribArray( location );
 	ctx.vertexAttribPointer( location, size, type, normalized, stride, offset );
 	return location;
+};
+
+// Setup up generic gradient rectangle render object with rect & color attributes.
+const createRenderGradientObject = (
+	ctx: WebGL2RenderingContext,
+	program: WebGL2Program,
+	topRightColor: Color,
+	bottomRightColor: Color,
+	bottomLeftColor: Color,
+	topLeftColor: Color,
+	positionName: string = `a_position`,
+	colorName: string = `a_color`,
+): RenderObject => {
+	program.use();
+
+	const topRightColorValue = topRightColor.getOpenGLValue();
+	const bottomRightColorValue = bottomRightColor.getOpenGLValue();
+	const bottomLeftColorValue = bottomLeftColor.getOpenGLValue();
+	const topLeftColorValue = topLeftColor.getOpenGLValue();
+
+	const positions = [
+		// top right vertex
+		1.0, 1.0,
+
+		// top right color
+		topRightColorValue.r, topRightColorValue.g, topRightColorValue.b, topRightColorValue.a,
+
+		// bottom right vertex
+		1.0, -1.0,
+
+		// bottom right color
+		bottomRightColorValue.r, bottomRightColorValue.g, bottomRightColorValue.b, bottomRightColorValue.a,
+
+		// bottom left vertex
+		-1.0, -1.0,
+
+		// bottom left color
+		bottomLeftColorValue.r, bottomLeftColorValue.g, bottomLeftColorValue.b, bottomLeftColorValue.a,
+
+		// top left vertex
+		-1.0, 1.0,
+
+		// top left color
+		topLeftColorValue.r, topLeftColorValue.g, topLeftColorValue.b, topLeftColorValue.a,
+	];
+
+	const indices = [
+		0, 1, 3,
+		1, 2, 3,
+	];
+
+	const vao = setupVao( ctx );
+	setupVbo( ctx, positions );
+	setupEbo( ctx, indices );
+
+	addAttributeToProgram( ctx, program, positionName, 2, ctx.FLOAT, false, 24, 0 );
+	addAttributeToProgram( ctx, program, colorName, 4, ctx.FLOAT, false, 24, 8 );
+
+	return createRenderObject( ctx, program, vao );
 };
 
 const createRenderObject = (
@@ -254,6 +314,7 @@ const createTexture = (
 };
 
 export {
+	createRenderGradientObject,
 	createRenderRectObject,
 	createRenderTextureObject,
 	createShaderProgram,

@@ -1,5 +1,5 @@
 import { encodeText, decodeText } from './text';
-import { ByteBlock, Color, DataType, Palette, PaletteList, PaletteSystem } from './types';
+import { ByteBlock, Color, ColorValue, DataType, Palette, PaletteList, PaletteSystem } from './types';
 import { getBitsFromByte } from './bytes';
 
 // Round true color value to nearest high color value.
@@ -44,6 +44,12 @@ const createColor = ( r: number, g: number, b: number, a: number ): Color => Obj
 		};
 	},
 	getList: (): number[] => [ r, g, b, a * 255 ],
+	getOpenGLValue: (): ColorValue => ( {
+		r: r / 255,
+		g: g / 255,
+		b: b / 255,
+		a,
+	} ),
 	hex: (): string => {
 		const hexR = r.toString( 16 ).padStart( 2, `0` );
 		const hexG = g.toString( 16 ).padStart( 2, `0` );
@@ -188,6 +194,20 @@ const createBlankPaletteSystem = (): PaletteSystem => ( {
 	overworld: createPaletteList( [ createBlankPalette() ] ),
 } );
 
+const decodeColor = ( bytes: Uint8Array ): Color => {
+	// Convert pair o’ bytes into list o’ 16 bits.
+	const bits: number[] = getBitsFromByte( bytes[ 0 ] )
+		.concat( getBitsFromByte( bytes[ 1 ] ) );
+
+	// As per high color, 5 bits each for red, green, & blue, 1 bit for alpha.
+	const red = decodeColorChannel( bits.slice( 0, 5 ) );
+	const green = decodeColorChannel( bits.slice( 5, 10 ) );
+	const blue = decodeColorChannel( bits.slice( 10, 15 ) );
+	const alpha = bits[ 15 ];
+
+	return createColor( red, green, blue, alpha );
+};
+
 const decodePaletteData = ( paletteCount: number, data: Uint8Array ): Color[][] => {
 	return Array.from( { length: paletteCount } ).map( (): Color[] => {
 		// 1st color is always transparent;
@@ -229,6 +249,7 @@ export {
 	createColor,
 	createPalette,
 	createPaletteList,
+	decodeColor,
 	decodePaletteData,
 	decodePaletteNames,
 	getTotalPaletteCount,

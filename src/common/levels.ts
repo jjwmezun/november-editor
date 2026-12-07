@@ -3,6 +3,7 @@ import { getDataTypeSize, getByteFromBits, getTotalBytes, getBitFromNumber } fro
 import { createGoal, goals } from './goals';
 import { encodeText, decodeText } from './text';
 import {
+	BackgroundColor,
 	ByteBlock,
 	DataType,
 	Goal,
@@ -20,16 +21,27 @@ import {
 	ObjectType,
 } from './types';
 import { maxLayers } from './constants';
+import {
+	convertBackgroundColorByteToType,
+	convertBackgroundColorTypeToByte,
+	createBackgroundColor,
+	createDefaultBackgroundColor,
+} from './background-color';
+import { decodeColor } from './palettes';
 
 const generateDataList = (
 	width: number = 0,
 	height: number = 0,
 	palette: number = 0,
+	backgroundColor: BackgroundColor = createDefaultBackgroundColor(),
 ): ByteBlock[] => {
 	return [
 		{ type: DataType.Uint16, value: width },
 		{ type: DataType.Uint16, value: height },
 		{ type: DataType.Uint8, value: palette },
+		{ type: DataType.Uint8, value: convertBackgroundColorTypeToByte( backgroundColor.getType() ) },
+		backgroundColor.get1stColor().encode(),
+		backgroundColor.get2ndColor().encode(),
 	];
 };
 
@@ -37,7 +49,18 @@ const getDataFromMapHeader = ( view: DataView ): LvMapByteProps => {
 	const width = view.getUint16( 0 );
 	const height = view.getUint16( 2 );
 	const palette = view.getUint8( 4 );
+	const backgroundColorType = view.getUint8( 5 );
+	const backgroundColor1stColorBytes = [ view.getUint8( 6 ), view.getUint8( 7 ) ];
+	const backgroundColor1stColor = decodeColor( new Uint8Array( backgroundColor1stColorBytes ) );
+	const backgroundColor2ndColorBytes = [ view.getUint8( 8 ), view.getUint8( 9 ) ];
+	const backgroundColor2ndColor = decodeColor( new Uint8Array( backgroundColor2ndColorBytes ) );
+	const backgroundColor = createBackgroundColor(
+		convertBackgroundColorByteToType( backgroundColorType ),
+		backgroundColor1stColor,
+		backgroundColor2ndColor,
+	);
 	return {
+		backgroundColor,
 		width,
 		height,
 		palette,
@@ -361,6 +384,7 @@ const createMap = (
 	sprites: MapObject[] = [],
 	backgroundLayers: LayerList = createDefaultLayerList(),
 	foregroundLayers: LayerList = createDefaultLayerList(),
+	backgroundColor: BackgroundColor = createDefaultBackgroundColor(),
 ): LvMap => {
 	return Object.freeze( {
 		addBlock: ( o: MapObjectArgs ) => createMap(
@@ -371,6 +395,7 @@ const createMap = (
 			sprites,
 			backgroundLayers,
 			foregroundLayers,
+			backgroundColor,
 		),
 		addSprite: ( o: MapObjectArgs ) => createMap(
 			width,
@@ -380,11 +405,14 @@ const createMap = (
 			[ ...sprites, createObject( o ) ],
 			backgroundLayers,
 			foregroundLayers,
+			backgroundColor,
 		),
+		getBackgroundColor: () => backgroundColor,
 		getBlocks: () => blocks,
 		getHeightBlocks: () => height,
 		getHeightPixels: () => height * 16,
 		getProps: (): LvMapProps => ( {
+			backgroundColor,
 			backgroundLayers,
 			blocks,
 			foregroundLayers,
@@ -404,6 +432,7 @@ const createMap = (
 			sprites,
 			backgroundLayers,
 			foregroundLayers,
+			backgroundColor,
 		),
 		removeSprite: ( index: number ) => createMap(
 			width,
@@ -413,8 +442,10 @@ const createMap = (
 			[ ...sprites.slice( 0, index ), ...sprites.slice( index + 1 ) ],
 			backgroundLayers,
 			foregroundLayers,
+			backgroundColor,
 		),
 		toJSON: () => ( {
+			backgroundColor: backgroundColor.toJSON(),
 			backgroundLayers: backgroundLayers.map( layer => layer.toJSON() ),
 			blocks,
 			foregroundLayers: foregroundLayers.map( layer => layer.toJSON() ),
@@ -423,6 +454,16 @@ const createMap = (
 			sprites,
 			width,
 		} ),
+		updateBackgroundColor: ( newBackgroundColor: BackgroundColor ) => createMap(
+			width,
+			height,
+			palette,
+			blocks,
+			sprites,
+			backgroundLayers,
+			foregroundLayers,
+			newBackgroundColor,
+		),
 		updateBackgroundLayer: ( index: number, newLayer: Layer ) => createMap(
 			width,
 			height,
@@ -435,7 +476,16 @@ const createMap = (
 		updateBlock: ( index: number, o: MapObjectArgs ) => {
 			const newBlocks = [ ...blocks ];
 			newBlocks[ index ] = newBlocks[ index ].update( o );
-			return createMap( width, height, palette, newBlocks, sprites, backgroundLayers, foregroundLayers );
+			return createMap(
+				width,
+				height,
+				palette,
+				newBlocks,
+				sprites,
+				backgroundLayers,
+				foregroundLayers,
+				backgroundColor,
+			);
 		},
 		updateForegroundLayer: ( index: number, newLayer: Layer ) => createMap(
 			width,
@@ -445,20 +495,57 @@ const createMap = (
 			sprites,
 			backgroundLayers,
 			foregroundLayers.set( index, newLayer ),
+			backgroundColor,
 		),
 		updateHeight: ( newHeight: number ) => {
-			return createMap( width, newHeight, palette, blocks, sprites, backgroundLayers, foregroundLayers );
+			return createMap(
+				width,
+				newHeight,
+				palette,
+				blocks,
+				sprites,
+				backgroundLayers,
+				foregroundLayers,
+				backgroundColor,
+			);
 		},
 		updatePalette: ( newPalette: number ) => {
-			return createMap( width, height, newPalette, blocks, sprites, backgroundLayers, foregroundLayers );
+			return createMap(
+				width,
+				height,
+				newPalette,
+				blocks,
+				sprites,
+				backgroundLayers,
+				foregroundLayers,
+				backgroundColor,
+			);
 		},
 		updateSprite: ( index: number, o: MapObjectArgs ) => {
 			const newSprites = [ ...sprites ];
 			newSprites[ index ] = newSprites[ index ].update( o );
-			return createMap( width, height, palette, blocks, newSprites, backgroundLayers, foregroundLayers );
+			return createMap(
+				width,
+				height,
+				palette,
+				blocks,
+				newSprites,
+				backgroundLayers,
+				foregroundLayers,
+				backgroundColor,
+			);
 		},
 		updateWidth: ( newWidth: number ) => {
-			return createMap( newWidth, height, palette, blocks, sprites, backgroundLayers, foregroundLayers );
+			return createMap(
+				newWidth,
+				height,
+				palette,
+				blocks,
+				sprites,
+				backgroundLayers,
+				foregroundLayers,
+				backgroundColor,
+			);
 		},
 	} );
 };
@@ -561,7 +648,7 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	const view = new DataView( data );
 
 	// Read width and height from buffer.
-	const { height, palette, width } = getDataFromMapHeader( view );
+	const { backgroundColor, height, palette, width } = getDataFromMapHeader( view );
 
 	const blocks: MapObject[] = [];
 	const sprites: MapObject[] = [];
@@ -592,7 +679,7 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	}
 	const foregroundLayers = createLayerList( layers[ 0 ], layers[ 1 ], layers[ 2 ], layers[ 3 ] );
 
-	return createMap( width, height, palette, blocks, sprites, backgroundLayers, foregroundLayers );
+	return createMap( width, height, palette, blocks, sprites, backgroundLayers, foregroundLayers, backgroundColor );
 };
 
 const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ): void => {
@@ -623,10 +710,19 @@ const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ):
 };
 
 const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
-	const { backgroundLayers, blocks, foregroundLayers, height, palette, sprites, width } = map.getProps();
+	const {
+		backgroundColor,
+		backgroundLayers,
+		blocks,
+		foregroundLayers,
+		height,
+		palette,
+		sprites,
+		width,
+	} = map.getProps();
 
 	// Initialize data list with width, height, palette, & layers count.
-	const dataList = generateDataList( width, height, palette );
+	const dataList = generateDataList( width, height, palette, backgroundColor );
 
 	// Generate bytes for block data.
 	let typeFactory = getBlockTypeFactory( ObjectType.block );

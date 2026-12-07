@@ -1,5 +1,7 @@
 import { SyntheticEvent } from 'react';
-import { LvMap, PaletteList } from '../../../../common/types';
+import { BackgroundColorType, LvMap, PaletteList } from '../../../../common/types';
+import { convertHexColorToObject } from '../../../../common/palettes';
+import { backgroundColorTypeNames } from '../../../../common/background-color';
 
 interface MapOptionsProps {
 	selectedMap: LvMap;
@@ -9,7 +11,8 @@ interface MapOptionsProps {
 
 const MapOptions = ( props: MapOptionsProps ) => {
 	const { selectedMap, updateMap, palettes } = props;
-	const { height, palette, width } = selectedMap.getProps();
+	const { backgroundColor, height, palette, width } = selectedMap.getProps();
+	const backgroundType = backgroundColor.getType();
 
 	const setWidth = ( width: number ) => updateMap( selectedMap.updateWidth( width ) );
 	const setHeight = ( height: number ) => updateMap( selectedMap.updateHeight( height ) );
@@ -18,6 +21,26 @@ const MapOptions = ( props: MapOptionsProps ) => {
 		const target = e.target as HTMLSelectElement;
 		const paletteIndex = parseInt( target.value );
 		updateMap( selectedMap.updatePalette( paletteIndex ) );
+	};
+
+	const updateBackgroundColorType = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLSelectElement;
+		const value = target.value;
+		updateMap( selectedMap.updateBackgroundColor( backgroundColor.updateType( value as BackgroundColorType ) ) );
+	};
+
+	const update1stColor = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		const color = convertHexColorToObject( value );
+		updateMap( selectedMap.updateBackgroundColor( backgroundColor.update1stColor( color ) ) );
+	};
+
+	const update2ndColor = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		const color = convertHexColorToObject( value );
+		updateMap( selectedMap.updateBackgroundColor( backgroundColor.update2ndColor( color ) ) );
 	};
 
 	return <div>
@@ -44,6 +67,29 @@ const MapOptions = ( props: MapOptionsProps ) => {
 					} ) }
 				</select>
 			</label>
+		</div>
+		<div>
+			<h3>Background Color</h3>
+			<select value={ backgroundType } onChange={ updateBackgroundColorType }>
+				{ Object.keys( BackgroundColorType ).map( ( type, index ) => {
+					return <option
+						key={ index }
+						value={ type }
+					>
+						{ backgroundColorTypeNames[ type as keyof typeof BackgroundColorType ] }
+					</option>;
+				} ) }
+			</select>
+			<input
+				type="color"
+				value={ backgroundColor.get1stColor().hex() }
+				onChange={ update1stColor }
+			/>
+			{ backgroundType !== BackgroundColorType.flat && <input
+				type="color"
+				value={ backgroundColor.get2ndColor().hex() }
+				onChange={ update2ndColor }
+			/> }
 		</div>
 	</div>;
 };

@@ -68,6 +68,7 @@ import {
 	decodePaletteNames,
 } from '../../../common/palettes';
 import { createBlankOverworld, createOverworldFromJSON, loadOverworldFromData } from '../../../common/ow';
+import { convertStringtoBackgroundColorType, createBackgroundColor } from '../../../common/background-color';
 
 const createLayerDataGenerator = ( map: number, level: number ) => (
 	layer: Record<string, unknown>,
@@ -781,6 +782,42 @@ const Editor = (): ReactElement => {
 				if ( typeof map.palette !== `number` ) {
 					throw new Error( `Invalid map palette for map #${ j } o’ level #${ i }` );
 				}
+				if ( typeof map.backgroundColor !== `object` || map.backgroundColor === null ) {
+					throw new Error( `Invalid map backgroundColor for map #${ j } o’ level #${ i }` );
+				}
+				if ( ! ( `type` in map.backgroundColor ) || typeof map.backgroundColor.type !== `string` ) {
+					throw new Error( `Invalid map backgroundColor type for map #${ j } o’ level #${ i }` );
+				}
+				if (
+					! ( `firstColor` in map.backgroundColor )
+					|| typeof map.backgroundColor.firstColor !== `object`
+					|| map.backgroundColor.firstColor === null
+					|| ! ( `r` in map.backgroundColor.firstColor )
+					|| typeof map.backgroundColor.firstColor.r !== `number`
+					|| ! ( `g` in map.backgroundColor.firstColor )
+					|| typeof map.backgroundColor.firstColor.g !== `number`
+					|| ! ( `b` in map.backgroundColor.firstColor )
+					|| typeof map.backgroundColor.firstColor.b !== `number`
+					|| ! ( `a` in map.backgroundColor.firstColor )
+					|| typeof map.backgroundColor.firstColor.a !== `number`
+				) {
+					throw new Error( `Invalid map backgroundColor firstColor for map #${ j } o’ level #${ i }` );
+				}
+				if (
+					! ( `secondColor` in map.backgroundColor )
+					|| typeof map.backgroundColor.secondColor !== `object`
+					|| map.backgroundColor.secondColor === null
+					|| ! ( `r` in map.backgroundColor.secondColor )
+					|| typeof map.backgroundColor.secondColor.r !== `number`
+					|| ! ( `g` in map.backgroundColor.secondColor )
+					|| typeof map.backgroundColor.secondColor.g !== `number`
+					|| ! ( `b` in map.backgroundColor.secondColor )
+					|| typeof map.backgroundColor.secondColor.b !== `number`
+					|| ! ( `a` in map.backgroundColor.secondColor )
+					|| typeof map.backgroundColor.secondColor.a !== `number`
+				) {
+					throw new Error( `Invalid map backgroundColor secondColor for map #${ j } o’ level #${ i }` );
+				}
 				if ( ! Array.isArray( map.blocks ) ) {
 					throw new Error( `Invalid map blocks for map #${ j } o’ level #${ i }` );
 				}
@@ -793,6 +830,22 @@ const Editor = (): ReactElement => {
 				if ( ! Array.isArray( map.foregroundLayers ) ) {
 					throw new Error( `Invalid map layers for map #${ j } o’ level #${ i }` );
 				}
+
+				const backgroundColor = createBackgroundColor(
+					convertStringtoBackgroundColorType( map.backgroundColor.type ),
+					createColor(
+						map.backgroundColor.firstColor.r,
+						map.backgroundColor.firstColor.g,
+						map.backgroundColor.firstColor.b,
+						map.backgroundColor.firstColor.a,
+					),
+					createColor(
+						map.backgroundColor.secondColor.r,
+						map.backgroundColor.secondColor.g,
+						map.backgroundColor.secondColor.b,
+						map.backgroundColor.secondColor.a,
+					),
+				);
 
 				const blocks = map.blocks.map( createObjectFromJSONDataGenerator( j, i ) );
 				const sprites = map.sprites.map( createObjectFromJSONDataGenerator( j, i ) );
@@ -827,6 +880,7 @@ const Editor = (): ReactElement => {
 					sprites,
 					backgroundLayers,
 					foregroundLayers,
+					backgroundColor,
 				);
 
 				return generateDataBytes( mapBlock );
