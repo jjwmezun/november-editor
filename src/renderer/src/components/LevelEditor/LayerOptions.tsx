@@ -3,63 +3,72 @@ import { SyntheticEvent } from 'react';
 import {
 	Graphics,
 	Layer,
-	LvMap,
-	LvMapLayerUpdater,
-	MapObject,
+	LayerType,
 } from '../../../../common/types';
-import { getBlockTypeFactory } from '../../../../common/objects';
+
+import { layerTypeNames } from '../../../../common/levels';
 
 interface LayerOptionsProps {
 	graphics: Graphics;
-	map: LvMap;
 	selectedLayer: Layer;
-	selectedObject: number | null;
-	setSelectedObject: ( i: number | null ) => void;
-	updateLayer: LvMapLayerUpdater;
-	updateMap: ( map: LvMap ) => void;
+	updateLayer: ( layer: Layer ) => void;
 }
 
-const LayerOptions = ( props: LayerOptionsProps ) => {
-	const { graphics, selectedLayer, selectedObject, setSelectedObject, updateLayer, updateMap } = props;
-	const { data, type } = selectedLayer;
+interface ImageLayerOptionsProps {
+	graphics: Graphics;
+	selectedLayer: Layer;
+	updateLayer: ( layer: Layer ) => void;
+}
 
-	const blockFactory = getBlockTypeFactory( type );
+const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
+	const { selectedLayer, graphics, updateLayer } = props;
+
+	const imageData = selectedLayer.getImageData();
 
 	const generateBackgroundGraphicsUpdater = ( e: SyntheticEvent ) => {
 		const target = e.target as HTMLSelectElement;
 		const value = parseInt( target.value );
-		updateMap( updateLayer.updateBackgroundGraphics( value ) );
+		updateLayer( imageData.changeGraphics( value ) );
 	};
 
-	const generateLayerOptionUpdater = ( key: string ) => ( e: SyntheticEvent ) => {
+	const generateScrollXUpdater = ( e: SyntheticEvent ) => {
 		const target = e.target as HTMLInputElement;
 		const value = target.value;
-		updateMap( updateLayer.updateOption( key, value ) );
+		updateLayer( imageData.changeScrollX( parseFloat( value ) ) );
 	};
 
-	const generateSelectedObjectUpdater = ( e: SyntheticEvent ) => {
-		const target = e.target as HTMLSelectElement;
-		const value = target.value === `null` ? null : parseInt( target.value );
-		setSelectedObject( value );
+	const generateScrollYUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeScrollY( parseFloat( value ) ) );
 	};
 
 	return <div>
-		<h2>Layer Options</h2>
-		{ `scrollX` in data && <div>
+		<div>
 			<label>
 				<span>Scroll X:</span>
 				<input
 					type="number"
-					value={ data.scrollX }
-					onChange={ generateLayerOptionUpdater( `scrollX` ) }
+					value={ imageData.getScrollX() }
+					onChange={ generateScrollXUpdater }
 				/>
 			</label>
-		</div> }
-		{ `graphics` in data && <div>
+		</div>
+		<div>
+			<label>
+				<span>Scroll Y:</span>
+				<input
+					type="number"
+					value={ imageData.getScrollY() }
+					onChange={ generateScrollYUpdater }
+				/>
+			</label>
+		</div>
+		<div>
 			<label>
 				<span>Background Graphics:</span>
 				<select
-					value={ data.graphics }
+					value={ imageData.getGraphics() }
 					onChange={ generateBackgroundGraphicsUpdater }
 				>
 					{ graphics.backgrounds.map( ( background, i ) => (
@@ -69,25 +78,39 @@ const LayerOptions = ( props: LayerOptionsProps ) => {
 					) ) }
 				</select>
 			</label>
-		</div> }
-		{ `objects` in data && <div>
-			<label>
-				<span>Object List:</span>
-				<select
-					size={ 10 }
-					value={ selectedObject === null ? undefined : selectedObject }
-					onChange={ generateSelectedObjectUpdater }
-				>
-					<option value="null">Select an object</option>
-					{ data.objects.map( ( object: MapObject, i: number ) => (
-						<option key={ i } value={ i }>
-							{ i }.
-							{ blockFactory[ object.type() ].name } ( { object.xBlocks() }, { object.yBlocks() } )
+		</div>
+	</div>;
+};
+
+const LayerOptions = ( props: LayerOptionsProps ) => {
+	const { graphics, selectedLayer, updateLayer } = props;
+
+	const type = selectedLayer.getType();
+
+	const onUpdateType = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLSelectElement;
+		const value = target.value as LayerType;
+		updateLayer( selectedLayer.changeType( value ) );
+	};
+
+	return <div>
+		<h2>Layer Options</h2>
+		<div>
+			<label>Type:
+				<select value={ type } onChange={ onUpdateType } >
+					{ Object.keys( layerTypeNames ).map( ( key: string, i: number ) => (
+						<option key={ i } value={ key }>
+							{ layerTypeNames[ key as LayerType ] }
 						</option>
 					) ) }
 				</select>
 			</label>
-		</div> }
+		</div>
+		{ type === `image` && <ImageLayerOptions
+			graphics={ graphics }
+			selectedLayer={ selectedLayer }
+			updateLayer={ updateLayer }
+		/> }
 	</div>;
 };
 

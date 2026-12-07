@@ -11,6 +11,7 @@ import {
 	PaletteList,
 	Rect,
 	ShaderType,
+	LayerList,
 } from './types';
 import { createMat3 } from './mat';
 import {
@@ -26,7 +27,8 @@ const createMapRenderer = (
 	graphics: Graphics,
 	blocks: MapObject[],
 	sprites: MapObject[],
-	layers: Layer[],
+	backgroundLayers: LayerList,
+	foregroundLayers: LayerList,
 	selectedPalette: number,
 	mapWidth: number,
 	mapHeight: number,
@@ -58,23 +60,27 @@ const createMapRenderer = (
 		sprites,
 	);
 
-	let layerRenderers = layers
+	let backgroundLayerRenderers = backgroundLayers
 		.map( ( layer: Layer ) => createLayerRenderer(
 			ctx,
 			palettes,
 			graphics,
-			layer.type,
 			selectedPalette,
 			mapWidth,
 			mapHeight,
 			layer,
 		) );
 
-	layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
-		const objects = `objects` in layers[ i ].data ? layers[ i ].data.objects : [];
-		layerRenderer.updateObjects( objects );
-		layerRenderer.updatePalette( selectedPalette );
-	} );
+	let foregroundLayerRenderers = foregroundLayers
+		.map( ( layer: Layer ) => createLayerRenderer(
+			ctx,
+			palettes,
+			graphics,
+			selectedPalette,
+			mapWidth,
+			mapHeight,
+			layer,
+		) );
 
 	const gridLines = ( () => {
 		const program = createShaderProgram(
@@ -324,19 +330,23 @@ const createMapRenderer = (
 
 	return Object.freeze( {
 		changeMap: ( map: LvMap ) => {
-			const { blocks, width, height, layers, palette, sprites } = map.getProps();
+			const props = map.getProps();
+			const { backgroundLayers, blocks, foregroundLayers, sprites } = props;
+			mapWidth = props.width;
+			mapHeight = props.height;
+			selectedPalette = props.palette;
 
-			ctx.viewport( 0, 0, width * 16, height * 16 );
-			gridLines.updateDimensions( width, height );
+			ctx.viewport( 0, 0, mapWidth * 16, mapHeight * 16 );
+			gridLines.updateDimensions( mapWidth, mapHeight );
 
 			blockRenderer = createObjectRenderer(
 				ctx,
 				palettes,
 				graphics,
 				ObjectType.block,
-				palette,
-				width,
-				height,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
 				blocks,
 			);
 
@@ -345,39 +355,43 @@ const createMapRenderer = (
 				palettes,
 				graphics,
 				ObjectType.sprite,
-				palette,
-				width,
-				height,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
 				sprites,
 			);
 
-			layerRenderers = layers
-				.map( ( layer: Layer ) => createLayerRenderer(
-					ctx,
-					palettes,
-					graphics,
-					layer.type,
-					palette,
-					width,
-					height,
-					layer,
-				) );
+			backgroundLayerRenderers = backgroundLayers.map( ( layer: Layer ) => createLayerRenderer(
+				ctx,
+				palettes,
+				graphics,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
+				layer,
+			) );
 
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
-				const objects = `objects` in layers[ i ].data ? layers[ i ].data.objects : [];
-				layerRenderer.updateObjects( objects );
-				layerRenderer.updatePalette( palette );
-				layerRenderer.updateDimensions( width, height );
-			} );
+			foregroundLayerRenderers = foregroundLayers.map( ( layer: Layer ) => createLayerRenderer(
+				ctx,
+				palettes,
+				graphics,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
+				layer,
+			) );
 		},
 		render: () => {
 			ctx.clear( ctx.COLOR_BUFFER_BIT | ctx.DEPTH_BUFFER_BIT );
 			ctx.clearColor( 0.0, 0.0, 0.0, 0.0 );
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+			backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
 				layerRenderer.render();
 			} );
 			blockRenderer.render();
 			spriteRenderer.render();
+			foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.render();
+			} );
 			gridLines.render();
 			if ( isAnObjectSelected ) {
 				selectedObject.render();
@@ -387,65 +401,87 @@ const createMapRenderer = (
 			}
 		},
 		updateAnimationFrame: ( frame: number ) => {
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
-				layerRenderer.updateAnimationFrame( frame );
-			} );
+			blockRenderer.updateAnimationFrame( frame );
 		},
-		updateBackground: ( selectedLayer: number, background: number ) => {
-			layerRenderers[ selectedLayer ].updateBackground( background );
+		updateBackground: ( selectedLayer: number, backgroundLayers: LayerList ) => {
+			backgroundLayerRenderers[ selectedLayer ] = createLayerRenderer(
+				ctx,
+				palettes,
+				graphics,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
+				backgroundLayers.get( selectedLayer ),
+			);
 		},
 		updateBlocks: ( blocks: readonly MapObject[] ) => {
 			blockRenderer.updateObjects( blocks );
 		},
 		updateDimensions: ( width: number, height: number, magnification: number ) => {
+			mapWidth = width;
+			mapHeight = height;
 			ctx.viewport( 0, 0, width * 16 * magnification, height * 16 * magnification );
 			blockRenderer.updateDimensions( width, height );
 			spriteRenderer.updateDimensions( width, height );
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+			backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.updateDimensions( width, height );
+			} );
+			foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
 				layerRenderer.updateDimensions( width, height );
 			} );
 			gridLines.updateDimensions( width, height );
 			selectedObject.updateCanvas( width, height );
 			selectedTile.updateDimensions( width, height );
 		},
+		updateForeground: ( selectedLayer: number, foregroundLayers: LayerList ) => {
+			foregroundLayerRenderers[ selectedLayer ] = createLayerRenderer(
+				ctx,
+				palettes,
+				graphics,
+				selectedPalette,
+				mapWidth,
+				mapHeight,
+				foregroundLayers.get( selectedLayer ),
+			);
+		},
 		updateGridOpacity: ( opacity: number ) => {
 			gridLines.updateOpacity( opacity );
 		},
-		updateLayerObjects: ( layer: number, objects: MapObject[] ) => {
-			if ( layer >= layerRenderers.length ) {
-				return;
-			}
-			layerRenderers[ layer ].updateObjects( objects );
-		},
 		updatePalette: ( palette: number ) => {
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
-				layerRenderer.updatePalette( palette );
+			selectedPalette = palette;
+			blockRenderer.updatePalette( selectedPalette );
+			spriteRenderer.updatePalette( selectedPalette );
+			backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.updatePalette( selectedPalette );
+			} );
+			foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.updatePalette( selectedPalette );
 			} );
 		},
 		updateSprites: ( sprites: readonly MapObject[] ) => {
 			spriteRenderer.updateObjects( sprites );
 		},
-		addLayer: ( layer: Layer, selectedPalette: number ) => {
-			layerRenderers.push( createLayerRenderer(
-				ctx,
-				palettes,
-				graphics,
-				layer.type,
-				selectedPalette,
-				mapWidth,
-				mapHeight,
-				layer,
-			) );
-		},
-		removeLayer: ( layer: number ) => {
-			layerRenderers.splice( layer, 1 );
-		},
-		setSelectedLayer: ( editorMode: MapEditorMode | null, selectedLayer: number ) => {
+		setSelectedLayer: ( editorMode: MapEditorMode | null, selectedLayer: number | null ) => {
 			blockRenderer.setSelectedLayer( editorMode === MapEditorMode.block );
 			spriteRenderer.setSelectedLayer( editorMode === MapEditorMode.sprite );
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
-				layerRenderer.setSelectedLayer( selectedLayer === i );
-			} );
+			if ( editorMode === MapEditorMode.background ) {
+				backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
+					layerRenderer.setSelectedLayer( selectedLayer === i );
+				} );
+			} else {
+				backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+					layerRenderer.setSelectedLayer( false );
+				} );
+			}
+			if ( editorMode === MapEditorMode.foreground ) {
+				foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
+					layerRenderer.setSelectedLayer( selectedLayer === i );
+				} );
+			} else {
+				foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+					layerRenderer.setSelectedLayer( false );
+				} );
+			}
 		},
 		setSelectedObject: ( object: MapObject | null, objectType: ObjectType ) => {
 			isAnObjectSelected = object !== null;
@@ -459,20 +495,12 @@ const createMapRenderer = (
 				selectedTile.updatePosition( x, y );
 			}
 		},
-		switchLayers( layer1: number, layer2: number ) {
-			const temp = layerRenderers[ layer1 ];
-			layerRenderers[ layer1 ] = layerRenderers[ layer2 ];
-			layerRenderers[ layer2 ] = temp;
-		},
-		updateScrollX: ( windowScrollX: number, map: LvMap ) => {
-			const { layers, width } = map.getProps();
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer, i: number ) => {
-				layerRenderer.updateScrollX( layers[ i ].data.scrollX, windowScrollX, width );
+		updateScrollX: ( windowScrollX: number ) => {
+			backgroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.updateScrollX( windowScrollX );
 			} );
-		},
-		updateTexture: () => {
-			layerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
-				layerRenderer.updateTexture();
+			foregroundLayerRenderers.forEach( ( layerRenderer: LayerRenderer ) => {
+				layerRenderer.updateScrollX( windowScrollX );
 			} );
 		},
 	} );

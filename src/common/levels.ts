@@ -3,12 +3,11 @@ import { getDataTypeSize, getTotalBytes } from './bytes';
 import { createGoal, goals } from './goals';
 import { encodeText, decodeText } from './text';
 import {
-	BackgroundLayerData,
-	BlockLayerData,
 	ByteBlock,
 	DataType,
 	Goal,
 	Layer,
+	LayerList,
 	LayerType,
 	Level,
 	LevelData,
@@ -20,37 +19,17 @@ import {
 	MapObjectArgs,
 	ObjectType,
 } from './types';
-
-const convertBlockLayerDataToJSON = ( layer: Layer ): object => {
-	if ( ! ( `objects` in layer.data ) ) {
-		throw new Error( `Invalid block layer data` );
-	}
-	return {
-		objects: layer.data.objects.map( object => object.toJSON() ),
-		scrollX: layer.data.scrollX,
-	};
-};
-
-const convertLayerToJSON = ( layer: Layer ): object => {
-	return {
-		type: layer.type,
-		data: layer.type === LayerType.block || layer.type === LayerType.sprite
-			? convertBlockLayerDataToJSON( layer )
-			: layer.data,
-	};
-};
+import { maxLayers } from './constants';
 
 const generateDataList = (
 	width: number = 0,
 	height: number = 0,
-	layerCount: number = 0,
 	palette: number = 0,
 ): ByteBlock[] => {
 	return [
 		{ type: DataType.Uint16, value: width },
 		{ type: DataType.Uint16, value: height },
 		{ type: DataType.Uint8, value: palette },
-		{ type: DataType.Uint8, value: layerCount },
 	];
 };
 
@@ -58,34 +37,29 @@ const getDataFromMapHeader = ( view: DataView ): LvMapByteProps => {
 	const width = view.getUint16( 0 );
 	const height = view.getUint16( 2 );
 	const palette = view.getUint8( 4 );
-	const layerCount = view.getUint8( 5 );
 	return {
 		width,
 		height,
 		palette,
-		layerCount,
 	};
 };
 
 const getMapHeaderSize = () => generateDataList().reduce( ( acc, { type } ) => acc + getDataTypeSize( type ), 0 );
 
 const layerTypeNames = Object.freeze( {
-	[ LayerType.background ]: `Background`,
-	[ LayerType.block ]: `Block`,
-	[ LayerType.sprite ]: `Sprite`,
+	[ LayerType.empty ]: `Empty`,
+	[ LayerType.image ]: `Image`,
 	[ LayerType.rain ]: `Rain`,
 } );
 
 const convertLayerTypeToByte = ( type: LayerType ): number => {
 	switch ( type ) {
-		case LayerType.block:
+		case LayerType.empty:
 			return 0;
-		case LayerType.sprite:
+		case LayerType.image:
 			return 1;
-		case LayerType.background:
-			return 2;
 		case LayerType.rain:
-			return 3;
+			return 2;
 		default:
 			throw new Error( `Invalid layer type: ${ type }` );
 	}
@@ -94,12 +68,10 @@ const convertLayerTypeToByte = ( type: LayerType ): number => {
 const convertByteToLayerType = ( byte: number ): LayerType => {
 	switch ( byte ) {
 		case 0:
-			return LayerType.block;
+			return LayerType.empty;
 		case 1:
-			return LayerType.sprite;
+			return LayerType.image;
 		case 2:
-			return LayerType.background;
-		case 3:
 			return LayerType.rain;
 		default:
 			throw new Error( `Invalid layer type byte: ${ byte }` );
@@ -112,40 +84,13 @@ const createBackgroundLayer = (
 	scrollY: number = 1.0,
 ): Layer => {
 	return createLayer(
-		LayerType.background,
+		LayerType.image,
 		{
 			graphics,
 			scrollX,
 			scrollY,
 		},
 	);
-};
-
-const createBlankLayerOfType = ( type: LayerType ): Layer => {
-	switch ( type ) {
-		case LayerType.block:
-		case LayerType.sprite:
-			return createLayer(
-				type,
-				{
-					objects: [],
-					scrollX: 1.0,
-				},
-			);
-		case LayerType.background:
-			return createLayer(
-				type,
-				{
-					graphics: 0,
-					scrollX: 1.0,
-					scrollY: 1.0,
-				},
-			);
-		case LayerType.rain:
-			return createRainLayer();
-		default:
-			throw new Error( `Invalid layer type: ${ type }` );
-	}
 };
 
 const createBlockLayer = ( type: LayerType, objects: MapObject[] = [], scrollX: number = 1.0 ): Layer => {
@@ -158,13 +103,116 @@ const createBlockLayer = ( type: LayerType, objects: MapObject[] = [], scrollX: 
 	);
 };
 
+const createLayerList = ( l1: Layer, l2: Layer, l3: Layer, l4: Layer ): LayerList => {
+	const layers = [ l1, l2, l3, l4 ];
+	return {
+		forEach: ( callback: ( layer: Layer, index: number ) => void ) => layers.forEach( callback ),
+		get: ( index: number ) => {
+			if ( index < 0 || index >= layers.length ) {
+				throw new Error( `Invalid layer index: ${ index }` );
+			}
+			return layers[ index ];
+		},
+		map<T>( callback: ( layer: Layer, index: number ) => T ): T[] {
+			return layers.map( callback );
+		},
+		set: ( index: number, layer: Layer ) => {
+			if ( index < 0 || index >= layers.length ) {
+				throw new Error( `Invalid layer index: ${ index }` );
+			}
+			const newLayers = [ ...layers ];
+			newLayers[ index ] = layer;
+			return createLayerList( newLayers[ 0 ], newLayers[ 1 ], newLayers[ 2 ], newLayers[ 3 ] );
+		},
+	};
+};
+
+const createDefaultLayerList = (): LayerList => createLayerList(
+	createEmptyLayer(),
+	createEmptyLayer(),
+	createEmptyLayer(),
+	createEmptyLayer(),
+);
+
+const createEmptyLayer = (): Layer => createLayer( LayerType.empty );
+
 const createLayer = (
-	type: LayerType = LayerType.block,
-	data: BlockLayerData | BackgroundLayerData,
-): Layer => Object.freeze( {
-	type,
-	data,
-} );
+	type: LayerType = LayerType.empty,
+	data: object | null = null,
+): Layer => {
+	return Object.freeze( {
+		changeType: ( newType: LayerType ) => {
+			switch ( newType ) {
+				case ( LayerType.image ): {
+					const newData = {
+						graphics: 0,
+						scrollX: 1.0,
+						scrollY: 1.0,
+						...data,
+					};
+					return createLayer( newType, newData );
+				}
+				break;
+				default: {
+					const newData = { ...data };
+					return createLayer( newType, newData );
+				}
+				break;
+			}
+		},
+		getType: () => type,
+		getImageData: () => {
+			if ( type !== LayerType.image ) {
+				throw new Error( `Layer of type ${ type } does not have image data.` );
+			}
+			return Object.freeze( {
+				changeGraphics: ( newGraphics: number ) => {
+					const newData = {
+						...data,
+						graphics: newGraphics,
+					};
+					return createLayer( type, newData );
+				},
+				changeScrollX: ( newScrollX: number ) => {
+					const newData = {
+						...data,
+						scrollX: newScrollX,
+					};
+					return createLayer( type, newData );
+				},
+				changeScrollY: ( newScrollY: number ) => {
+					const newData = {
+						...data,
+						scrollY: newScrollY,
+					};
+					return createLayer( type, newData );
+				},
+				getGraphics: () => {
+					if ( data === null || ! ( `graphics` in data ) || typeof data.graphics !== `number` ) {
+						throw new Error( `Image layer data does not have graphics.` );
+					}
+					return data.graphics;
+				},
+				getScrollX: () => {
+					if ( data === null || ! ( `scrollX` in data ) || typeof data.scrollX !== `number` ) {
+						throw new Error( `Image layer data does not have scrollX.` );
+					}
+					return data.scrollX;
+				},
+				getScrollY: () => {
+					if ( data === null || ! ( `scrollY` in data ) || typeof data.scrollY !== `number` ) {
+						throw new Error( `Image layer data does not have scrollY.` );
+					}
+					return data.scrollY;
+				},
+			} );
+		},
+		toJSON: () => ( {
+			type,
+			data,
+		} ),
+	} );
+};
 
 const createLevel = (
 	name: string = `Unnamed Level`,
@@ -244,42 +292,39 @@ const createLevel = (
 const createMap = (
 	width: number = 20,
 	height: number = 20,
-	layers: Layer[] = [],
 	palette: number = 0,
 	blocks: MapObject[] = [],
 	sprites: MapObject[] = [],
+	backgroundLayers: LayerList = createDefaultLayerList(),
+	foregroundLayers: LayerList = createDefaultLayerList(),
 ): LvMap => {
 	return Object.freeze( {
 		addBlock: ( o: MapObjectArgs ) => createMap(
 			width,
 			height,
-			layers,
 			palette,
 			[ ...blocks, createObject( o ) ],
 			sprites,
-		),
-		addLayer: ( type: LayerType ): LvMap => createMap(
-			width,
-			height,
-			[ ...layers, createBlankLayerOfType( type ) ],
-			palette,
+			backgroundLayers,
+			foregroundLayers,
 		),
 		addSprite: ( o: MapObjectArgs ) => createMap(
 			width,
 			height,
-			layers,
 			palette,
 			blocks,
 			[ ...sprites, createObject( o ) ],
+			backgroundLayers,
+			foregroundLayers,
 		),
 		getBlocks: () => blocks,
 		getHeightBlocks: () => height,
 		getHeightPixels: () => height * 16,
-		getLayers: () => layers,
 		getProps: (): LvMapProps => ( {
+			backgroundLayers,
 			blocks,
+			foregroundLayers,
 			height,
-			layers,
 			palette,
 			sprites,
 			width,
@@ -287,92 +332,74 @@ const createMap = (
 		getSprites: () => sprites,
 		getWidthBlocks: () => width,
 		getWidthPixels: () => width * 16,
-		removeLayer: ( index: number ) => {
-			const newLayers = [ ...layers ];
-			newLayers.splice( index, 1 );
-			return createMap( width, height, newLayers, palette, blocks, sprites );
-		},
-		switchLayers: ( a: number, b: number ): LvMap => {
-			const newLayers = [ ...layers ];
-			const temp = newLayers[ a ];
-			newLayers[ a ] = newLayers[ b ];
-			newLayers[ b ] = temp;
-			return createMap( width, height, newLayers, palette, blocks, sprites );
-		},
-		toJSON: () => ( {
-			blocks,
+		removeBlock: ( index: number ) => createMap(
+			width,
 			height,
-			layers: layers.map( convertLayerToJSON ),
+			palette,
+			[ ...blocks.slice( 0, index ), ...blocks.slice( index + 1 ) ],
+			sprites,
+			backgroundLayers,
+			foregroundLayers,
+		),
+		removeSprite: ( index: number ) => createMap(
+			width,
+			height,
+			palette,
+			blocks,
+			[ ...sprites.slice( 0, index ), ...sprites.slice( index + 1 ) ],
+			backgroundLayers,
+			foregroundLayers,
+		),
+		toJSON: () => ( {
+			backgroundLayers: backgroundLayers.map( layer => layer.toJSON() ),
+			blocks,
+			foregroundLayers: foregroundLayers.map( layer => layer.toJSON() ),
+			height,
 			palette,
 			sprites,
 			width,
 		} ),
+		updateBackgroundLayer: ( index: number, newLayer: Layer ) => createMap(
+			width,
+			height,
+			palette,
+			blocks,
+			sprites,
+			backgroundLayers.set( index, newLayer ),
+			foregroundLayers,
+		),
 		updateBlock: ( index: number, o: MapObjectArgs ) => {
 			const newBlocks = [ ...blocks ];
 			newBlocks[ index ] = newBlocks[ index ].update( o );
-			return createMap( width, height, layers, palette, newBlocks, sprites );
+			return createMap( width, height, palette, newBlocks, sprites, backgroundLayers, foregroundLayers );
 		},
-		updateLayer: ( index: number ) => {
-			return {
-				addObject: ( object: MapObjectArgs ) => {
-					const newLayers = [ ...layers ];
-					if ( `objects` in newLayers[ index ].data ) {
-						newLayers[ index ].data.objects.push( createObject( object ) );
-					}
-					return createMap( width, height, newLayers, palette, blocks, sprites );
-				},
-				removeObject: ( objectIndex: number ) => {
-					const newLayers = [ ...layers ];
-					if ( `objects` in newLayers[ index ].data ) {
-						newLayers[ index ].data.objects.splice( objectIndex, 1 );
-					}
-					return createMap( width, height, newLayers, palette, blocks, sprites );
-				},
-				updateBackgroundGraphics: ( newBackgroundTextureIndex: number ) => {
-					const newLayers = [ ...layers ];
-					if ( `graphics` in newLayers[ index ].data ) {
-						newLayers[ index ].data.graphics = newBackgroundTextureIndex;
-					}
-					return createMap( width, height, newLayers, palette, blocks, sprites );
-				},
-				updateObject: ( objectIndex: number, newObject: MapObjectArgs ) => {
-					const newLayers = [ ...layers ];
-					if ( `objects` in newLayers[ index ].data ) {
-						newLayers[ index ].data.objects[ objectIndex ] =
-							newLayers[ index ].data.objects[ objectIndex ].update( newObject );
-					}
-					return createMap( width, height, newLayers, palette, blocks, sprites );
-				},
-				updateOption: ( key: string, value: unknown ) => {
-					const newLayers = [ ...layers ];
-					newLayers[ index ].data[ key ] = value;
-					return createMap( width, height, newLayers, palette, blocks, sprites );
-				},
-			};
-		},
+		updateForegroundLayer: ( index: number, newLayer: Layer ) => createMap(
+			width,
+			height,
+			palette,
+			blocks,
+			sprites,
+			backgroundLayers,
+			foregroundLayers.set( index, newLayer ),
+		),
 		updateHeight: ( newHeight: number ) => {
-			return createMap( width, newHeight, layers, palette, blocks, sprites );
+			return createMap( width, newHeight, palette, blocks, sprites, backgroundLayers, foregroundLayers );
 		},
 		updatePalette: ( newPalette: number ) => {
-			return createMap( width, height, layers, newPalette, blocks, sprites );
+			return createMap( width, height, newPalette, blocks, sprites, backgroundLayers, foregroundLayers );
 		},
 		updateSprite: ( index: number, o: MapObjectArgs ) => {
 			const newSprites = [ ...sprites ];
 			newSprites[ index ] = newSprites[ index ].update( o );
-			return createMap( width, height, layers, palette, blocks, newSprites );
+			return createMap( width, height, palette, blocks, newSprites, backgroundLayers, foregroundLayers );
 		},
 		updateWidth: ( newWidth: number ) => {
-			return createMap( newWidth, height, layers, palette, blocks, sprites );
+			return createMap( newWidth, height, palette, blocks, sprites, backgroundLayers, foregroundLayers );
 		},
 	} );
 };
 
-const createRainLayer = (): Layer => {
-	return {
-		type: LayerType.rain,
-		data: {},
-	};
-};
+const createRainLayer = (): Layer => createLayer( LayerType.rain, {} );
 
 const transformObjectDataToObject = (
 	view: DataView,
@@ -413,11 +440,52 @@ const transformObjectDataToObject = (
 	return i;
 };
 
+interface LayerTransformData {
+	layer: Layer,
+	i: number,
+}
+
+const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformData => {
+	const layerType = convertByteToLayerType( view.getUint8( i ) );
+	i += 1;
+
+	switch ( layerType ) {
+		case LayerType.empty: {
+			return Object.freeze( {
+				layer: createEmptyLayer(),
+				i,
+			} );
+		} break;
+		case LayerType.image: {
+			const graphics = view.getUint8( i );
+			i += 1;
+			const scrollX = view.getFloat32( i );
+			i += 4;
+			const scrollY = view.getFloat32( i );
+			i += 4;
+			return Object.freeze( {
+				layer: createBackgroundLayer(
+					graphics,
+					scrollX,
+					scrollY,
+				),
+				i,
+			} );
+		} break;
+		case LayerType.rain: {
+			return Object.freeze( {
+				layer: createRainLayer(),
+				i,
+			} );
+		} break;
+	}
+};
+
 const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	const view = new DataView( data );
 
 	// Read width and height from buffer.
-	const { height, layerCount, palette, width } = getDataFromMapHeader( view );
+	const { height, palette, width } = getDataFromMapHeader( view );
 
 	const blocks: MapObject[] = [];
 	const sprites: MapObject[] = [];
@@ -425,94 +493,51 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	// Read block data.
 	let i = getMapHeaderSize(); // Initialize to bytes after width, height, palette, & layer count.
 	i = transformObjectDataToObject( view, i, blocks, ObjectType.block );
-	transformObjectDataToObject( view, i, sprites, ObjectType.sprite );
+	i = transformObjectDataToObject( view, i, sprites, ObjectType.sprite );
 
-	/*
 	// Read layer data from buffer.
-	const layers: Layer[] = [];
+	let layers: Layer[] = [];
 	let currentLayerIndex = 0;
-	let currentLayer: Layer = createBlockLayer( LayerType.block, [], 0 );
-	let state = `readingLayerOptions`;
-	let objectType = 0;
-	let i = getMapHeaderSize(); // Initialize to bytes after width, height, palette, & layer count.
-	let layerType = LayerType.block;
-	while ( currentLayerIndex < layerCount ) {
-		if ( state === `readingLayerOptions` ) {
-			layerType = convertByteToLayerType( view.getUint8( i ) );
-			i += 1;
-
-			switch ( layerType ) {
-				case LayerType.background: {
-					const graphics = view.getUint8( i );
-					i += 1;
-					const scrollX = view.getFloat32( i );
-					i += 4;
-					const scrollY = view.getFloat32( i );
-					i += 4;
-					currentLayer = createBackgroundLayer(
-						graphics,
-						scrollX,
-						scrollY,
-					);
-				} break;
-				case LayerType.block:
-				case LayerType.sprite: {
-					const scrollX = view.getFloat32( i );
-					i += 4;
-					currentLayer = createBlockLayer(
-						layerType,
-						[],
-						scrollX,
-					);
-				} break;
-				case LayerType.rain: {
-					currentLayer = createRainLayer();
-				} break;
-			}
-			state = `readingType`;
-		} else if ( state === `readingType` ) {
-			objectType = view.getUint16( i );
-
-			// If objectType is terminator, move to next layer.
-			if ( objectType === 0xFFFF ) {
-				layers.push( currentLayer );
-				++currentLayerIndex;
-				i += 2; // Move to bytes after objectType.
-				state = `readingLayerOptions`;
-			} else { // Otherwise, interpret bytes as objectType for next object.
-				state = `readingObjectData`;
-				i += 2; // Move to bytes after objectType.
-			}
-		} else {
-			// Initialize object with type’s default.
-			const typeFactory = getBlockTypeFactory( layerType );
-			const object = typeFactory[ objectType ].create( 0, 0, 0 );
-
-			// Go thru each object data type, read from buffer, then move forward bytes read.
-			const data = typeFactory[ objectType ].exportData;
-			data.forEach( ( { type, key } ) => {
-				object[ key ] = view[ `get${ type }` ]( i );
-				i += getDataTypeSize( type );
-			} );
-			if ( ! ( `objects` in currentLayer.data ) ) {
-				throw new Error( `Layer of type ${ layerType } must have objects.` );
-			}
-			currentLayer.data.objects.push( createObject( { ...object, type: objectType } ) );
-
-			// Since object has been fully read, try reading the next object’s type.
-			state = `readingType`;
-		}
+	while ( currentLayerIndex < maxLayers ) {
+		const data = transformLayerDataToLayer( view, i );
+		i = data.i;
+		layers.push( data.layer );
+		++currentLayerIndex;
 	}
-	*/
+	const backgroundLayers = createLayerList( layers[ 0 ], layers[ 1 ], layers[ 2 ], layers[ 3 ] );
 
-	return createMap( width, height, [], palette, blocks, sprites );
+	layers = [];
+	currentLayerIndex = 0;
+	while ( currentLayerIndex < maxLayers ) {
+		const data = transformLayerDataToLayer( view, i );
+		i = data.i;
+		layers.push( data.layer );
+		++currentLayerIndex;
+	}
+	const foregroundLayers = createLayerList( layers[ 0 ], layers[ 1 ], layers[ 2 ], layers[ 3 ] );
+
+	return createMap( width, height, palette, blocks, sprites, backgroundLayers, foregroundLayers );
+};
+
+const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ): void => {
+	const type = layer.getType();
+	dataList.push( { type: DataType.Uint8, value: convertLayerTypeToByte( type ) } );
+
+	switch ( type ) {
+		case LayerType.image: {
+			const data = layer.getImageData();
+			dataList.push( { type: DataType.Uint8, value: data.getGraphics() } );
+			dataList.push( { type: DataType.Float32, value: data.getScrollX() } );
+			dataList.push( { type: DataType.Float32, value: data.getScrollY() } );
+		} break;
+	}
 };
 
 const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
-	const { blocks, height, layers, palette, sprites, width } = map.getProps();
+	const { backgroundLayers, blocks, foregroundLayers, height, palette, sprites, width } = map.getProps();
 
 	// Initialize data list with width, height, palette, & layers count.
-	const dataList = generateDataList( width, height, layers.length, palette );
+	const dataList = generateDataList( width, height, palette );
 
 	// Generate bytes for block data.
 	let typeFactory = getBlockTypeFactory( ObjectType.block );
@@ -533,45 +558,8 @@ const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
 	} );
 	dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
 
-	/*
-	layers.forEach( layer => {
-		// Add layer options.
-		dataList.push( { type: DataType.Uint8, value: convertLayerTypeToByte( layer.type ) } );
-
-		switch ( layer.type ) {
-			case LayerType.background: {
-				if ( ! ( `graphics` in layer.data ) ) {
-					throw new Error( `Layer of type ${ layer.type } must have graphics.` );
-				}
-				dataList.push( { type: DataType.Uint8, value: layer.data.graphics } );
-				dataList.push( { type: DataType.Float32, value: layer.data.scrollX } );
-				dataList.push( { type: DataType.Float32, value: layer.data.scrollY } );
-			} break;
-			case LayerType.block:
-			case LayerType.sprite: {
-				if ( ! ( `scrollX` in layer.data ) ) {
-					throw new Error( `Layer of type ${ layer.type } must have scrollX.` );
-				}
-				dataList.push( { type: DataType.Float32, value: layer.data.scrollX } );
-				if ( ! ( `objects` in layer.data ) ) {
-					throw new Error( `Layer of type ${ layer.type } must have objects.` );
-				}
-				const typeFactory = getBlockTypeFactory( layer.type );
-
-				// For each object, add 2 bytes for type, then add bytes for each object data type
-				// & add each datum to data list.
-				layer.data.objects.forEach( object => {
-					dataList.push( { type: DataType.Uint16, value: object.type() } );
-					const data = typeFactory[ object.type() ].exportData;
-					dataList.push( ...data.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
-				} );
-			} break;
-		}
-
-		// Add terminator for layer.
-		dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
-	} );
-	*/
+	backgroundLayers.forEach( createLayerDataBytesAdder( dataList ) );
+	foregroundLayers.forEach( createLayerDataBytesAdder( dataList ) );
 
 	// Having calculated the total size, create a buffer, view, & iterate through data list
 	// to set each datum in the buffer.
@@ -596,13 +584,10 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 	let start = i;
 	let currentMap = 0;
 	while ( currentMap < count ) {
-		const layerCount = view.getUint8( i + 5 );
-		let currentLayer = 0;
-		let currentLayerType = LayerType.block;
 		let state = `readingLayerOptions`;
 		let type = 0;
 		let objectType = ObjectType.block;
-		i += getMapHeaderSize(); // Move to bytes after width, height, palette, & layer count.
+		i += getMapHeaderSize(); // Move to bytes after width, height, palette.
 
 		// Read block & sprite data.
 		for ( let j = 0; j < 2; ++j ) { // Runs twice: once for blocks, 2nd for sprites.
@@ -634,52 +619,26 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 			}
 		}
 
-		/*
-		state = `readingLayerOptions`;
-		while ( currentLayer < layerCount ) {
-			if ( state === `readingLayerOptions` ) {
-				currentLayerType = convertByteToLayerType( view.getUint8( i ) );
+		// Read layer data.
+		let currentLayer = 0;
+		while ( currentLayer < maxLayers * 2 ) {
+			const currentLayerType = convertByteToLayerType( view.getUint8( i ) );
 
-				switch ( currentLayerType ) {
-					case LayerType.background: {
-						i += 10; // Move to bytes after layer options.
-					} break;
-					case LayerType.block:
-					case LayerType.sprite: {
-						i += 5; // Move to bytes after layer options.
-					} break;
-					case LayerType.rain: {
-						i += 1; // Move to bytes after layer options.
-					} break;
-					default:
-						throw new Error( `Unknown layer type: ${ currentLayerType }` );
-				}
-				state = `readingType`;
-			} else if ( state === `readingType` ) {
-				type = view.getUint16( i );
-
-				// If type is terminator, move to next layer.
-				if ( type === 0xFFFF ) {
-					++currentLayer;
-					i += 2; // Move to bytes after type.
-					state = `readingLayerOptions`;
-				} else { // Otherwise, interpret bytes as type for next object.
-					state = `readingObjectData`;
-					i += 2; // Move to bytes after type.
-				}
-			} else {
-				// Go thru each object data type, read from buffer, then move forward bytes read.
-				const typeFactory = getBlockTypeFactory( currentLayerType );
-				const data = typeFactory[ type ].exportData;
-				data.forEach( ( { type } ) => {
-					i += getDataTypeSize( type );
-				} );
-
-				// Since object has been fully read, try reading the next object’s type.
-				state = `readingType`;
+			switch ( currentLayerType ) {
+				case LayerType.empty: {
+					i += 1; // Move to bytes after layer options.
+				} break;
+				case LayerType.image: {
+					i += 10; // Move to bytes after layer options.
+				} break;
+				case LayerType.rain: {
+					i += 1; // Move to bytes after layer options.
+				} break;
+				default:
+					throw new Error( `Unknown layer type: ${ currentLayerType }` );
 			}
+			++currentLayer;
 		}
-		*/
 
 		const mapBuffer = new ArrayBuffer( i - start );
 		const mapView = new DataView( mapBuffer );
@@ -816,7 +775,9 @@ const getTotalSecondsFromMinutesAndSeconds = ( minutes: number, seconds: number 
 export {
 	createBackgroundLayer,
 	createBlockLayer,
+	createEmptyLayer,
 	createLayer,
+	createLayerList,
 	createLevel,
 	createMap,
 	createRainLayer,

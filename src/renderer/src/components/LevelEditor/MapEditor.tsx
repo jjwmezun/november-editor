@@ -1,7 +1,6 @@
 import { MouseEvent, ReactElement, SyntheticEvent, useEffect, useRef, useState } from 'react';
 import {
 	generateDataBytes,
-	layerTypeNames,
 } from '../../../../common/levels';
 import {
 	getBlockTypeFactory,
@@ -9,10 +8,10 @@ import {
 	objectLimitOption,
 	objectTypeHasOption,
 } from '../../../../common/objects';
-import { createRange, getMousePosition } from '../../../../common/utils';
+import { getMousePosition } from '../../../../common/utils';
 import {
 	EditorStateType,
-	LayerType,
+	Layer,
 	LvMap,
 	MapEditorMode,
 	MapEditorProps,
@@ -22,16 +21,13 @@ import {
 	ObjectType,
 } from '../../../../common/types';
 import { createMapRenderer } from '../../../../common/render-level';
-import { maxLayers } from '../../../../common/constants';
 
 import { LayerOptions } from './LayerOptions';
-import { LayerSelectorList } from './LayerSelectorList';
 import { MapOptions } from './MapOptions';
 import { ObjectOptions } from './ObjectOptions';
 
 const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const canvasRef = useRef<HTMLCanvasElement | null>( null );
-	const [ addLayerOption, setAddLayerOption ] = useState<LayerType>( LayerType.block );
 	const [ renderer, setRenderer ] = useState<MapRenderer | null>( null );
 	const [ selected, setSelected ] = useState<{ x: number | null, y: number | null }>( { x: null, y: null } );
 	const [ selectedLayer, setSelectedLayer ] = useState<number | null>( null );
@@ -46,7 +42,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 
 	const { graphics, maps, palettes, selectedMap, selectedMapIndex, setSelectedMap, setMaps } = props;
 
-	const { blocks, height, layers, palette, sprites, width } = selectedMap.getProps();
+	const { backgroundLayers, blocks, foregroundLayers, height, palette, sprites, width } = selectedMap.getProps();
 
 	const objectType = mapEditorMode === MapEditorMode.block
 		? ObjectType.block
@@ -59,9 +55,14 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			? sprites
 			: [];
 
-	const layerType = selectedLayer !== null && selectedLayer < layers.length
-		? layers[ selectedLayer ].type
-		: LayerType.block;
+	const layer = selectedLayer === null
+		|| mapEditorMode === MapEditorMode.block
+		|| mapEditorMode === MapEditorMode.sprite
+		? null
+		: mapEditorMode === MapEditorMode.background
+			? backgroundLayers.get( selectedLayer )
+			: foregroundLayers.get( selectedLayer );
+
 	const typesFactory = getBlockTypeFactory( objectType ?? ObjectType.block );
 	const typesFactoryGenerator = getBlockTypeFactoryOfType( objectType ?? ObjectType.block );
 	const cursorType = ( editorState === EditorStateType.wresizeHover
@@ -72,26 +73,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			: ( editorState === EditorStateType.move )
 				? `move`
 				: `default`;
-	const backgroundTextureIndex = ( selectedLayer === null
-		|| layers.length < selectedLayer
-		|| ! layers[ selectedLayer ]
-		|| ! ( `graphics` in layers[ selectedLayer ].data ) )
-		? 0
-		: layers[ selectedLayer ].data.graphics ?? 0;
 
 	const calculateLocalPosition = ( n: number ) => Math.floor( n / ( 16 * magnification ) );
-
-	const addLayer = () => {
-		const selectedLayerIndex = layers.length;
-		setSelectedLayer( selectedLayerIndex );
-		setSelectedObject( null );
-		const newMap = selectedMap.addLayer( addLayerOption );
-		updateMap( newMap );
-		if ( ! renderer ) {
-			return;
-		}
-		renderer.addLayer( newMap.getLayers()[ selectedLayerIndex ], palette );
-	};
 
 	const addObject = ( o: MapObjectArgs ) => {
 		if ( objectType === null ) {
@@ -111,54 +94,16 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		}
 	};
 
-	const changeAddLayerOption = ( e: SyntheticEvent ) => {
-		const target: HTMLSelectElement = e.target as HTMLSelectElement;
-		const value = target.value;
-		setAddLayerOption( value as LayerType );
-		setSelectedType( 0 );
-	};
-
-	const generateLayerSelector = ( i: number ) => () => {
-		setSelectedLayer( i );
-		setSelectedObject( null );
-		if ( ! renderer ) {
-			return;
+	const generateModeSelector = ( mode: MapEditorMode, index: number | null ) => () => {
+		if ( mode !== mapEditorMode ) {
+			setSelectedObject( null );
 		}
-		renderer.setSelectedLayer( mapEditorMode, i );
-	};
-
-	const generateModeSelector = ( mode: MapEditorMode, index: number ) => () => {
-		if ( mode === mapEditorMode ) {
-			return;
-		}
-		setSelectedObject( null );
 		setMapEditorMode( mode );
 		if ( ! renderer ) {
 			return;
 		}
+		setSelectedLayer( index );
 		renderer.setSelectedLayer( mode, index );
-	};
-
-	const moveLayerDown = () => {
-		if ( selectedLayer === null ) {
-			return;
-		}
-		updateMap( selectedMap.switchLayers( selectedLayer, selectedLayer + 1 ) );
-		if ( renderer ) {
-			renderer.switchLayers( selectedLayer, selectedLayer + 1 );
-		}
-		setSelectedLayer( selectedLayer + 1 );
-	};
-
-	const moveLayerUp = () => {
-		if ( selectedLayer === null ) {
-			return;
-		}
-		updateMap( selectedMap.switchLayers( selectedLayer, selectedLayer - 1 ) );
-		if ( renderer ) {
-			renderer.switchLayers( selectedLayer, selectedLayer - 1 );
-		}
-		setSelectedLayer( selectedLayer - 1 );
 	};
 
 	// Select object on left click.
@@ -427,33 +372,23 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		setWindowScrollX( target.scrollLeft );
 	};
 
-	const removeLayer = () => {
-		if ( selectedMap === null || selectedLayer === null ) {
-			return;
-		}
-		const layersCount = layers.length - 1;
-		updateMap( selectedMap.removeLayer( selectedLayer ) );
-		setSelectedObject( null );
-		if ( renderer ) {
-			renderer.removeLayer( selectedLayer );
-		}
-		setSelectedLayer( selectedLayer === 0
-			? ( selectedLayer === layersCount
-				? null
-				: selectedLayer )
-			: selectedLayer - 1 );
-	};
-
 	const removeObject = () => {
-		if ( selectedMap === null || selectedLayer === null || selectedObject === null ) {
+		if ( objectType === null || selectedObject === null ) {
 			return;
 		}
-		updateMap( selectedMap.updateLayer( selectedLayer ).removeObject( selectedObject ) );
+		const newMap = mapEditorMode === MapEditorMode.sprite
+			? selectedMap.removeSprite( selectedObject )
+			: selectedMap.removeBlock( selectedObject );
+		updateMap( newMap );
 		setSelectedObject( null );
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateLayerObjects( selectedLayer, objects );
+		if ( mapEditorMode === MapEditorMode.sprite ) {
+			renderer.updateSprites( newMap.getSprites() );
+		} else {
+			renderer.updateBlocks( newMap.getBlocks() );
+		}
 	};
 
 	const render = () => {
@@ -462,6 +397,17 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		}
 
 		renderer.render();
+	};
+
+	const updateLayer = ( newLayer: Layer ) => {
+		if ( selectedLayer === null ) {
+			return;
+		}
+		if ( mapEditorMode === MapEditorMode.background ) {
+			updateMap( selectedMap.updateBackgroundLayer( selectedLayer, newLayer ) );
+		} else {
+			updateMap( selectedMap.updateForegroundLayer( selectedLayer, newLayer ) );
+		}
 	};
 
 	const updateMap = ( newMap: LvMap ) => {
@@ -540,7 +486,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			graphics,
 			blocks,
 			sprites,
-			layers,
+			backgroundLayers,
+			foregroundLayers,
 			palette ?? 0,
 			width,
 			height,
@@ -549,22 +496,36 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	}, [ canvasRef.current ] );
 
 	useEffect( () => {
+		if ( ! renderer ) {
+			return;
+		}
+
+		if ( selectedLayer === null ) {
+			return;
+		}
+
+		renderer.updateBackground( selectedLayer, backgroundLayers );
+	}, [ renderer, backgroundLayers, selectedLayer ] );
+
+	useEffect( () => {
+		if ( ! renderer ) {
+			return;
+		}
+
+		if ( selectedLayer === null ) {
+			return;
+		}
+
+		renderer.updateForeground( selectedLayer, foregroundLayers );
+	}, [ renderer, foregroundLayers, selectedLayer ] );
+
+	useEffect( () => {
 		setSelectedLayer( null );
 		if ( renderer !== null
 			&& selectedMapIndex < maps.length ) {
 			renderer.changeMap( selectedMap );
 		}
 	}, [ renderer, selectedMapIndex ] );
-
-	useEffect( () => {
-		if ( selectedLayer === null
-			|| ! ( `objects` in layers[ selectedLayer ].data )
-			|| layers[ selectedLayer ].data.objects.length === 0 ) {
-			setSelected( { x: null, y: null } );
-			setSelectedObject( null );
-			setSelectedType( 0 );
-		}
-	}, [ selectedLayer ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -622,8 +583,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			return;
 		}
 
-		renderer.updateScrollX( windowScrollX, selectedMap );
-	}, [ windowScrollX, selectedMap ] );
+		renderer.updateScrollX( windowScrollX );
+	}, [ windowScrollX ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -636,22 +597,14 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( renderer === null ) {
 			return;
 		}
-		renderer.updateTexture();
 
 		if ( selectedLayer === null ) {
 			return;
 		}
 
-		renderer.updateLayerObjects( selectedLayer, objects );
+		renderer.updateBlocks( blocks );
+		renderer.updateSprites( sprites );
 	}, [ renderer ] );
-
-	useEffect( () => {
-		if ( ! renderer || selectedLayer === null ) {
-			return;
-		}
-
-		renderer.updateBackground( selectedLayer, backgroundTextureIndex );
-	}, [ renderer, backgroundTextureIndex ] );
 
 	return <div>
 		<MapOptions
@@ -710,51 +663,34 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		<div>
 			<button
 				disabled={ mapEditorMode === MapEditorMode.block }
-				onClick={ generateModeSelector( MapEditorMode.block, 0 ) }
+				onClick={ generateModeSelector( MapEditorMode.block, null ) }
 			>
 				Blocks
 			</button>
 			<button
 				disabled={ mapEditorMode === MapEditorMode.sprite }
-				onClick={ generateModeSelector( MapEditorMode.sprite, 1 ) }
+				onClick={ generateModeSelector( MapEditorMode.sprite, null ) }
 			>
 				Sprites
 			</button>
 		</div>
 		<div>
-			{ createRange( 0, maxLayers - 1 ).map( ( _, i ) => <button key={ i }>BG Layer { i + 1 }</button> ) }
+			{ backgroundLayers.map( ( _, i ) => <button
+				key={ i }
+				disabled={ mapEditorMode === MapEditorMode.background && selectedLayer === i }
+				onClick={ generateModeSelector( MapEditorMode.background, i ) }
+			>
+				BG Layer { i + 1 }
+			</button> ) }
 		</div>
 		<div>
-			{ createRange( 0, maxLayers - 1 ).map( ( _, i ) => <button key={ i }>FG Layer { i + 1 }</button> ) }
-		</div>
-		{ layers.length > 0 && <LayerSelectorList
-			generateLayerSelector={ generateLayerSelector }
-			layers={ layers }
-			selectedLayer={ selectedLayer }
-		/> }
-		<div>
-			<h2>Layer controls</h2>
-			<div>
-				<button disabled={ layers.length >= 255 } onClick={ addLayer }>Add layer</button>
-				<select value={ addLayerOption } onChange={ changeAddLayerOption }>
-					{ Object.keys( layerTypeNames ).map( ( type, i ) => {
-						return <option key={ i } value={ type }>{ layerTypeNames[ type as LayerType ] }</option>;
-					} ) }
-				</select>
-				<button disabled={ selectedLayer === null } onClick={ removeLayer }>Delete layer</button>
-				<button
-					disabled={ selectedLayer === null || selectedLayer === 0 }
-					onClick={ moveLayerUp }
-				>
-					↑
-				</button>
-				<button
-					disabled={ selectedLayer === null || selectedLayer === layers.length - 1 }
-					onClick={ moveLayerDown }
-				>
-					↓
-				</button>
-			</div>
+			{ foregroundLayers.map( ( _, i ) => <button
+				key={ i }
+				disabled={ mapEditorMode === MapEditorMode.foreground && selectedLayer === i }
+				onClick={ generateModeSelector( MapEditorMode.foreground, i ) }
+			>
+				FG Layer { i + 1 }
+			</button> ) }
 		</div>
 		{ objectType !== null && <div>
 			<label>
@@ -774,14 +710,10 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				</select>
 			</label>
 		</div> }
-		{ selectedLayer !== null && selectedLayer < layers.length && <LayerOptions
+		{ layer !== null && selectedLayer !== null && <LayerOptions
 			graphics={ graphics }
-			map={ selectedMap }
-			selectedLayer={ layers[ selectedLayer ] }
-			selectedObject={ selectedObject }
-			setSelectedObject={ setSelectedObject }
-			updateLayer={ selectedMap.updateLayer( selectedLayer ) }
-			updateMap={ updateMap }
+			selectedLayer={ layer }
+			updateLayer={ updateLayer }
 		/> }
 		{ objectType !== null && <div>
 			<div>

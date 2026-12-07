@@ -1,14 +1,3 @@
-interface BackgroundLayerData {
-	graphics: number,
-	scrollX: number,
-	scrollY: number,
-}
-
-interface BlockLayerData {
-	objects: MapObject[],
-	scrollX: number,
-}
-
 interface ByteBlock {
 	type: DataType,
 	value: number,
@@ -166,9 +155,27 @@ interface GraphicsTypeInfo {
 	heightTiles: number,
 }
 
+interface ImageLayerData {
+	changeGraphics: ( newGraphics: number ) => Layer,
+	changeScrollX: ( newScrollX: number ) => Layer,
+	changeScrollY: ( newScrollY: number ) => Layer,
+	getGraphics: () => number,
+	getScrollX: () => number,
+	getScrollY: () => number,
+}
+
 interface Layer {
-	type: LayerType,
-	data: BlockLayerData | BackgroundLayerData | RainLayerData,
+	changeType: ( newType: LayerType ) => Layer,
+	getType: () => LayerType,
+	getImageData: () => ImageLayerData,
+	toJSON: () => object,
+}
+
+interface LayerList {
+	forEach: ( callback: ( layer: Layer, index: number ) => void ) => void,
+	get: ( index: number ) => Layer,
+	map<T>( callback: ( layer: Layer, index: number ) => T ): T[],
+	set: ( index: number, layer: Layer ) => LayerList,
 }
 
 interface LayerRenderer {
@@ -179,15 +186,13 @@ interface LayerRenderer {
 	updateDimensions: ( width: number, height: number ) => void;
 	updateObjects: ( objects: MapObject[] ) => void;
 	updatePalette: ( palette: number ) => void;
-	updateScrollX: ( layerScrollX: number, windowScrollX: number, mapWidth: number ) => void;
-	updateTexture: () => void;
+	updateScrollX: ( windowScrollX: number ) => void;
 }
 
 enum LayerType {
-	background = `background`,
-	block = `block`,
+	empty = `empty`,
+	image = `image`,
 	rain = `rain`,
-	sprite = `sprite`,
 }
 
 interface Level {
@@ -248,22 +253,21 @@ interface LevelProps { name: string, goal: Goal, maps: ArrayBuffer[] }
 
 interface LvMap {
 	addBlock( o: MapObjectArgs ): LvMap,
-	addLayer: ( type: LayerType ) => LvMap,
 	addSprite( o: MapObjectArgs ): LvMap,
 	getBlocks: () => readonly MapObject[],
-	getLayers: () => readonly Layer[],
 	getHeightBlocks: () => number,
 	getHeightPixels: () => number,
 	getProps: () => LvMapProps,
 	getSprites: () => readonly MapObject[],
 	getWidthBlocks: () => number,
 	getWidthPixels: () => number,
-	removeLayer: ( index: number ) => LvMap,
-	switchLayers: ( a: number, b: number ) => LvMap,
+	removeBlock: ( index: number ) => LvMap,
+	removeSprite: ( index: number ) => LvMap,
 	toJSON: () => object,
 	updateBlock: ( index: number, o: MapObjectArgs ) => LvMap,
-	updateLayer: ( index: number ) => LvMapLayerUpdater,
+	updateBackgroundLayer: ( index: number, newLayer: Layer ) => LvMap,
 	updateHeight: ( newHeight: number ) => LvMap,
+	updateForegroundLayer: ( index: number, newLayer: Layer ) => LvMap,
 	updatePalette: ( newPalette: number ) => LvMap,
 	updateSprite: ( index: number, o: MapObjectArgs ) => LvMap,
 	updateWidth: ( newWidth: number ) => LvMap,
@@ -272,23 +276,14 @@ interface LvMap {
 interface LvMapByteProps {
 	width: number,
 	height: number,
-	layerCount: number,
 	palette: number,
 }
 
-interface LvMapLayerUpdater {
-	addObject: ( object: object ) => LvMap,
-	removeObject: ( objectIndex: number ) => LvMap,
-	updateBackgroundGraphics: ( newBackgroundTextureIndex: number ) => LvMap,
-	updateObject: ( objectIndex: number, newObject: MapObjectArgs ) => LvMap,
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	updateOption: ( key: string, value: any ) => LvMap,
-}
-
 interface LvMapProps {
+	backgroundLayers: LayerList,
+	foregroundLayers: LayerList,
 	height: number,
 	blocks: MapObject[],
-	layers: Layer[],
 	palette: number,
 	sprites: MapObject[],
 	width: number,
@@ -380,21 +375,17 @@ interface MapRenderer {
 	changeMap: ( map: LvMap ) => void,
 	render: () => void,
 	updateAnimationFrame: ( frame: number ) => void,
-	updateBackground: ( selectedLayer: number, background: number ) => void,
+	updateBackground: ( selectedLayer: number, backgroundLayers: LayerList ) => void,
 	updateBlocks: ( blocks: readonly MapObject[] ) => void,
 	updateDimensions: ( width: number, height: number, magnification: number ) => void,
+	updateForeground: ( selectedLayer: number, foregroundLayers: LayerList ) => void,
 	updateGridOpacity: ( opacity: number ) => void,
-	updateLayerObjects: ( layer: number, objects: MapObject[] ) => void,
 	updatePalette: ( palette: number ) => void,
 	updateSprites: ( sprites: readonly MapObject[] ) => void,
-	addLayer: ( layer: Layer, selectedPalette: number ) => void,
-	removeLayer: ( layer: number ) => void,
-	setSelectedLayer: ( editorMode: MapEditorMode | null, selectedLayer: number ) => void,
+	setSelectedLayer: ( editorMode: MapEditorMode | null, selectedLayer: number | null ) => void,
 	setSelectedObject: ( object: MapObject | null, objectType: ObjectType ) => void,
 	setSelectedTile: ( x: number | null, y: number | null ) => void,
-	switchLayers: ( layer1: number, layer2: number ) => void,
-	updateScrollX: ( windowScrollX: number, map: LvMap ) => void,
-	updateTexture: () => void,
+	updateScrollX: ( windowScrollX: number ) => void,
 }
 
 interface Mat3 {
@@ -420,11 +411,9 @@ interface ObjectRenderer {
 	render: () => void;
 	setSelectedLayer: ( isSelected: boolean ) => void;
 	updateAnimationFrame: ( frame: number ) => void;
-	updateBackground: ( background: number ) => void;
 	updateDimensions: ( width: number, height: number ) => void;
 	updateObjects: ( objects: readonly MapObject[] ) => void;
 	updatePalette: ( palette: number ) => void;
-	updateTexture: () => void;
 }
 
 enum ObjectType {
@@ -697,8 +686,6 @@ interface PaletteSystem {
 	overworld: PaletteList,
 }
 
-interface RainLayerData {}
-
 interface Rect {
 	x: number,
 	y: number,
@@ -825,8 +812,6 @@ declare global {
 }
 
 export {
-	BackgroundLayerData,
-	BlockLayerData,
 	ByteBlock,
 	ByteBlockRef,
 	CharItem,
@@ -849,7 +834,9 @@ export {
 	GraphicTile,
 	GraphicsType,
 	GraphicsTypeInfo,
+	ImageLayerData,
 	Layer,
+	LayerList,
 	LayerRenderer,
 	LayerType,
 	Level,
@@ -861,7 +848,6 @@ export {
 	LevelProps,
 	LvMap,
 	LvMapByteProps,
-	LvMapLayerUpdater,
 	LvMapProps,
 	MapEditorMode,
 	MapEditorProps,
@@ -902,7 +888,6 @@ export {
 	PaletteList,
 	PaletteModeProps,
 	PaletteSystem,
-	RainLayerData,
 	Rect,
 	RenderObject,
 	SelectModeProps,

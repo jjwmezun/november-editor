@@ -219,22 +219,6 @@ const createObjectRenderer = (
 	renderObject.addInstanceAttribute( `a_priority`, 1, ctx.FLOAT, false, 84, 76 );
 	renderObject.addInstanceAttribute( `a_animation_speed`, 1, ctx.FLOAT, false, 84, 80 );
 
-	const updateTexture = objectType === ObjectType.block
-		? () => {
-			program.use();
-			const tileset = graphics.tilesets[ GraphicsTilesets.global ];
-			const pixels = tileset.getPixels();
-			const tilesetTexture = createTexture(
-				ctx,
-				textureIndex,
-				pixels,
-				tileset.getWidthPixels(),
-				tileset.getHeightPixels(),
-			);
-			renderObject.addTextureUniform( `u_tileset_texture`, textureIndex, tilesetTexture );
-		}
-		: () => null;
-
 	const updateObjects = ( objects: readonly MapObject[] ) => {
 		// Generate tiles from objects.
 		const typeFactory = getBlockTypeFactory( objectType );
@@ -269,7 +253,6 @@ const createObjectRenderer = (
 			program.use();
 			program.setUniform1f( `u_animation`, frame );
 		},
-		updateBackground: () => null,
 		updateDimensions: ( width: number, height: number ) => {
 			program.use();
 			canvasWidth = width * 16;
@@ -284,7 +267,6 @@ const createObjectRenderer = (
 			program.use();
 			program.setUniform1f( `u_palette_index`, palette );
 		},
-		updateTexture,
 	} );
 };
 

@@ -23,8 +23,8 @@ import {
 } from '../../../common/graphics';
 import {
 	createBackgroundLayer,
-	createBlockLayer,
-	createLayer,
+	createEmptyLayer,
+	createLayerList,
 	createLevel,
 	createMap,
 	createRainLayer,
@@ -34,7 +34,7 @@ import {
 	encodeLevelHeader,
 	generateDataBytes,
 }	from '../../../common/levels';
-import { createObject, createObjectFromJSONDataGenerator }	from '../../../common/objects';
+import { createObjectFromJSONDataGenerator }	from '../../../common/objects';
 import {
 	ByteBlock,
 	Color,
@@ -47,12 +47,10 @@ import {
 	GraphicsTilesets,
 	GraphicsType,
 	Layer,
-	LayerType,
 	Level,
 	LevelData,
 	LevelHeader,
 	LvMap,
-	MapObject,
 	Overworld,
 	OverworldEvent,
 	OverworldMap,
@@ -70,6 +68,48 @@ import {
 	decodePaletteNames,
 } from '../../../common/palettes';
 import { createBlankOverworld, createOverworldFromJSON, loadOverworldFromData } from '../../../common/ow';
+
+const createLayerDataGenerator = ( map: number, level: number ) => (
+	layer: Record<string, unknown>,
+	k: number,
+): Layer => {
+	if ( ! layer || typeof layer !== `object` ) {
+		throw new Error( `Invalid layer data for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( typeof layer.type !== `string` ) {
+		throw new Error( `Invalid layer type for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( ! ( `data` in layer ) || typeof layer.data !== `object` ) {
+		throw new Error( `Invalid layer data for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+	}
+
+	switch ( layer.type ) {
+		case `image`: {
+			if ( layer.data === null || ! ( `graphics` in layer.data ) || typeof layer.data.graphics !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid graphics for background layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `scrollX` in layer.data ) || typeof layer.data.scrollX !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer scrollX for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `scrollY` in layer.data ) || typeof layer.data.scrollY !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer scrollY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			return createBackgroundLayer(
+				layer.data.graphics,
+				layer.data.scrollX,
+				layer.data.scrollY,
+			);
+		} break;
+		case `rain`: {
+			return createRainLayer();
+		} break;
+	}
+
+	return createEmptyLayer();
+};
 
 const generateExportData = async (
 	levels: Level[],
@@ -727,123 +767,46 @@ const Editor = (): ReactElement => {
 				if ( ! Array.isArray( map.sprites ) ) {
 					throw new Error( `Invalid map sprites for map #${ j } o’ level #${ i }` );
 				}
-				if ( ! Array.isArray( map.layers ) ) {
+				if ( ! Array.isArray( map.backgroundLayers ) ) {
+					throw new Error( `Invalid map layers for map #${ j } o’ level #${ i }` );
+				}
+				if ( ! Array.isArray( map.foregroundLayers ) ) {
 					throw new Error( `Invalid map layers for map #${ j } o’ level #${ i }` );
 				}
 
 				const blocks = map.blocks.map( createObjectFromJSONDataGenerator( j, i ) );
 				const sprites = map.sprites.map( createObjectFromJSONDataGenerator( j, i ) );
 
-				const layers = map.layers.map( ( layer: Record<string, unknown>, k: number ): Layer => {
-					if ( ! layer || typeof layer !== `object` ) {
-						throw new Error( `Invalid layer data for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-					}
-					if ( typeof layer.type !== `string` ) {
-						throw new Error( `Invalid layer type for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-					}
+				const backgroundLayerList = map.backgroundLayers.map( createLayerDataGenerator( j, i ) );
+				if ( backgroundLayerList.length !== 4 ) {
+					throw new Error( `Invalid number of background layers for map #${ j } o’ level #${ i }` );
+				}
+				const backgroundLayers = createLayerList(
+					backgroundLayerList[ 0 ],
+					backgroundLayerList[ 1 ],
+					backgroundLayerList[ 2 ],
+					backgroundLayerList[ 3 ],
+				);
 
-					if ( ! ( `data` in layer ) || typeof layer.data !== `object` || layer.data === null ) {
-						throw new Error( `Invalid layer data for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-					}
-
-					switch ( layer.type ) {
-						case `block`:
-						case `sprite`: {
-							if ( ! ( `objects` in layer.data ) || ! Array.isArray( layer.data.objects ) ) {
-								// eslint-disable-next-line max-len
-								throw new Error( `Invalid layer objects for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-							}
-							if ( ! ( `scrollX` in layer.data ) || typeof layer.data.scrollX !== `number` ) {
-								// eslint-disable-next-line max-len
-								throw new Error( `Invalid layer scrollX for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-							}
-
-							const objects = layer.data.objects.map(
-								( object: Record<string, unknown>, l: number ): MapObject => {
-									if ( ! object || typeof object !== `object` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object data for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-									if ( typeof object[ `type` ] !== `number` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object type for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-									if ( typeof object[ `x` ] !== `number` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object x for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-									if ( typeof object[ `y` ] !== `number` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object y for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-									if ( `width` in object && typeof object[ `width` ] !== `number` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object width for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-									if ( `height` in object && typeof object[ `height` ] !== `number` ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Invalid object height for object #${ l } o’ layer #${ k } o’ map #${ j } o’ level #${ i }` );
-									}
-
-									return createObject( {
-										type: object.type,
-										x: object.x,
-										y: object.y,
-										width: object.width as number,
-										height: object.height as number,
-										...object,
-									} );
-								},
-							);
-
-							return createBlockLayer(
-								layer.type as LayerType,
-								objects,
-								layer.data.scrollX,
-							);
-						}
-						break;
-						case `background`: {
-							if ( ! ( `graphics` in layer.data ) || typeof layer.data.graphics !== `number` ) {
-								// eslint-disable-next-line max-len
-								throw new Error( `Invalid graphics for background layer #${ k } o’ map #${ j } o’ level #${ i }` );
-							}
-							if ( ! ( `scrollX` in layer.data ) || typeof layer.data.scrollX !== `number` ) {
-								// eslint-disable-next-line max-len
-								throw new Error( `Invalid layer scrollX for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-							}
-							if ( ! ( `scrollY` in layer.data ) || typeof layer.data.scrollY !== `number` ) {
-								// eslint-disable-next-line max-len
-								throw new Error( `Invalid layer scrollY for layer #${ k } o’ map #${ j } o’ level #${ i }` );
-							}
-							return createBackgroundLayer(
-								layer.data.graphics,
-								layer.data.scrollX,
-								layer.data.scrollY,
-							);
-						} break;
-						case `rain`: {
-							return createRainLayer();
-						} break;
-					}
-
-					return createLayer(
-						layer.type as LayerType,
-						{
-							graphics: 0,
-							scrollX: 0,
-							scrollY: 0,
-						},
-					);
-				} );
+				const foregroundLayerList = map.foregroundLayers.map( createLayerDataGenerator( j, i ) );
+				if ( foregroundLayerList.length !== 4 ) {
+					throw new Error( `Invalid number of foreground layers for map #${ j } o’ level #${ i }` );
+				}
+				const foregroundLayers = createLayerList(
+					foregroundLayerList[ 0 ],
+					foregroundLayerList[ 1 ],
+					foregroundLayerList[ 2 ],
+					foregroundLayerList[ 3 ],
+				);
 
 				const mapBlock: LvMap = createMap(
 					map.width,
 					map.height,
-					layers,
 					map.palette,
 					blocks,
 					sprites,
+					backgroundLayers,
+					foregroundLayers,
 				);
 
 				return generateDataBytes( mapBlock );
