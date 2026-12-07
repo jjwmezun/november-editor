@@ -37,20 +37,23 @@ const ObjectOptions = ( props: ObjectOptionsProps ) => {
 						? atts_[ key ]( objects[ selectedObject ] )
 						: atts_[ key ];
 				}
+
+				const onUpdate = ( e: React.ChangeEvent<HTMLInputElement> ) => {
+					updateObject(
+						selectedObject,
+						{
+							[ key ]: update( e.target.value ),
+							...extraUpdate( objects[ selectedObject ], e.target.value ),
+						},
+					);
+				};
+
 				return <label key={ i }>
 					<span>{ title }:</span>
 					<input
 						type={ type }
 						value={ objects[ selectedObject ].getProp( key ) }
-						onChange={ e =>
-							updateObject(
-								selectedObject,
-								{
-									[ key ]: update( e.target.value ),
-									...extraUpdate( objects[ selectedObject ], e.target.value ),
-								},
-							)
-						}
+						onChange={ onUpdate }
 						{ ...extraAtts }
 					/>
 				</label>;

@@ -2,11 +2,11 @@ import { pixelsPerBlock, tilesPerBlock } from "./constants";
 import {
 	DataType,
 	GraphicTile,
-	LayerType,
 	MapObject,
 	MapObjectArgs,
 	MapObjectType,
 	MapObjectTypeGenerator,
+	ObjectType,
 	OverworldLayerType,
 } from "./types";
 
@@ -7692,7 +7692,7 @@ const createObject = ( object: MapObjectArgs ): MapObject => {
 	return Object.freeze( {
 		getProp: ( key: string ) => {
 			if ( !( key in object ) ) {
-				throw new Error( `Key ${ key } not found in object.` );
+				throw new Error( `Key ${ key } not found in object o’ type ${ type }.` );
 			}
 			return object[ key ];
 		},
@@ -7731,13 +7731,12 @@ const createTypeGenerator = (
 	type: indexStart + i,
 } ) ) );
 
-const getBlockTypeFactory = ( layerType: LayerType ): readonly MapObjectType[] => {
-	console.log(blockTypes);
-	return ( layerType === LayerType.sprite ) ? spriteTypes : blockTypes;
+const getBlockTypeFactory = ( objectType: ObjectType ): readonly MapObjectType[] => {
+	return ( objectType === ObjectType.sprite ) ? spriteTypes : blockTypes;
 };
 
-const getBlockTypeFactoryOfType = ( layerType: LayerType ): readonly MapObjectTypeGenerator[] => {
-	const objects = ( layerType === LayerType.sprite )
+const getBlockTypeFactoryOfType = ( objectType: ObjectType ): readonly MapObjectTypeGenerator[] => {
+	const objects = ( objectType === ObjectType.sprite )
 		? spriteTypes
 		: blockTypes;
 	return Object.freeze( createTypeGenerator( objects, 0 ) );
@@ -7800,8 +7799,48 @@ const objectLimitOption = ( type: MapObjectType, key: string, value: number ): n
 	return Math.min( Math.max( value, min ), max );
 };
 
+const createObjectFromJSONDataGenerator = ( map: number, level: number ) => (
+	object: Record<string, unknown>,
+	l: number,
+): MapObject => {
+	if ( ! object || typeof object !== `object` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object data for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( typeof object[ `type` ] !== `number` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object type for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( typeof object[ `x` ] !== `number` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object x for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( typeof object[ `y` ] !== `number` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object y for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( `width` in object && typeof object[ `width` ] !== `number` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object width for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+	if ( `height` in object && typeof object[ `height` ] !== `number` ) {
+		// eslint-disable-next-line max-len
+		throw new Error( `Invalid block object height for object #${ l } o’ map #${ map } o’ level #${ level }` );
+	}
+
+	return createObject( {
+		type: object.type,
+		x: object.x,
+		y: object.y,
+		width: object.width as number,
+		height: object.height as number,
+		...object,
+	} );
+};
+
 export {
 	createObject,
+	createObjectFromJSONDataGenerator,
 	getBlockTypeFactory,
 	getBlockTypeFactoryOfType,
 	getOverworldTypeFactory,

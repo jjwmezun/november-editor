@@ -222,8 +222,40 @@ const createRenderTextureObject = (
 	return createRenderObject( ctx, program, vao );
 };
 
+const createTexture = (
+	ctx: WebGLRenderingContext,
+	index: number,
+	pixels: number[],
+	width: number,
+	height: number,
+): WebGLTexture => {
+	const texture = ctx.createTexture();
+
+	// @ts-expect-error – We know that WebGLRenderingContext has `TEXTURE#` properties for each index.
+	ctx.activeTexture( ctx[ `TEXTURE${ index }` ] );
+
+	ctx.bindTexture( ctx.TEXTURE_2D, texture );
+	ctx.texImage2D(
+		ctx.TEXTURE_2D,
+		0,
+		ctx.LUMINANCE,
+		width,
+		height,
+		0,
+		ctx.LUMINANCE,
+		ctx.UNSIGNED_BYTE,
+		new Uint8Array( pixels.map( pixel => pixel * 32 ) ), // Stretch pixel to span 0 – 255.
+	);
+	ctx.texParameteri( ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.NEAREST );
+	ctx.texParameteri( ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.NEAREST );
+	ctx.texParameteri( ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.REPEAT );
+	ctx.texParameteri( ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.REPEAT );
+	return texture;
+};
+
 export {
 	createRenderRectObject,
 	createRenderTextureObject,
 	createShaderProgram,
+	createTexture,
 };

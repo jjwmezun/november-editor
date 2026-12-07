@@ -247,19 +247,25 @@ interface LevelModeProps {
 interface LevelProps { name: string, goal: Goal, maps: ArrayBuffer[] }
 
 interface LvMap {
+	addBlock( o: MapObjectArgs ): LvMap,
 	addLayer: ( type: LayerType ) => LvMap,
+	addSprite( o: MapObjectArgs ): LvMap,
+	getBlocks: () => readonly MapObject[],
 	getLayers: () => readonly Layer[],
 	getHeightBlocks: () => number,
 	getHeightPixels: () => number,
 	getProps: () => LvMapProps,
+	getSprites: () => readonly MapObject[],
 	getWidthBlocks: () => number,
 	getWidthPixels: () => number,
 	removeLayer: ( index: number ) => LvMap,
 	switchLayers: ( a: number, b: number ) => LvMap,
 	toJSON: () => object,
+	updateBlock: ( index: number, o: MapObjectArgs ) => LvMap,
 	updateLayer: ( index: number ) => LvMapLayerUpdater,
 	updateHeight: ( newHeight: number ) => LvMap,
 	updatePalette: ( newPalette: number ) => LvMap,
+	updateSprite: ( index: number, o: MapObjectArgs ) => LvMap,
 	updateWidth: ( newWidth: number ) => LvMap,
 }
 
@@ -280,10 +286,19 @@ interface LvMapLayerUpdater {
 }
 
 interface LvMapProps {
-	width: number,
 	height: number,
+	blocks: MapObject[],
 	layers: Layer[],
 	palette: number,
+	sprites: MapObject[],
+	width: number,
+}
+
+enum MapEditorMode {
+	block = `block`,
+	sprite = `sprite`,
+	background = `background`,
+	foreground = `foreground`,
 }
 
 interface MapEditorProps {
@@ -366,15 +381,16 @@ interface MapRenderer {
 	render: () => void,
 	updateAnimationFrame: ( frame: number ) => void,
 	updateBackground: ( selectedLayer: number, background: number ) => void,
-	updateDimensions: ( width: number, height: number ) => void,
+	updateBlocks: ( blocks: readonly MapObject[] ) => void,
+	updateDimensions: ( width: number, height: number, magnification: number ) => void,
 	updateGridOpacity: ( opacity: number ) => void,
 	updateLayerObjects: ( layer: number, objects: MapObject[] ) => void,
-	updateMagnification: ( width: number, height: number, magnification: number ) => void,
 	updatePalette: ( palette: number ) => void,
+	updateSprites: ( sprites: readonly MapObject[] ) => void,
 	addLayer: ( layer: Layer, selectedPalette: number ) => void,
 	removeLayer: ( layer: number ) => void,
-	setSelectedLayer: ( selectedLayer: number ) => void,
-	setSelectedObject: ( i: number | null, objects: MapObject[], layerType: LayerType ) => void,
+	setSelectedLayer: ( editorMode: MapEditorMode | null, selectedLayer: number ) => void,
+	setSelectedObject: ( object: MapObject | null, objectType: ObjectType ) => void,
 	setSelectedTile: ( x: number | null, y: number | null ) => void,
 	switchLayers: ( layer1: number, layer2: number ) => void,
 	updateScrollX: ( windowScrollX: number, map: LvMap ) => void,
@@ -398,6 +414,22 @@ interface Mode {
 interface MousePosition {
 	x: number,
 	y: number,
+}
+
+interface ObjectRenderer {
+	render: () => void;
+	setSelectedLayer: ( isSelected: boolean ) => void;
+	updateAnimationFrame: ( frame: number ) => void;
+	updateBackground: ( background: number ) => void;
+	updateDimensions: ( width: number, height: number ) => void;
+	updateObjects: ( objects: readonly MapObject[] ) => void;
+	updatePalette: ( palette: number ) => void;
+	updateTexture: () => void;
+}
+
+enum ObjectType {
+	block = `block`,
+	sprite = `sprite`,
 }
 
 interface Overworld {
@@ -818,6 +850,7 @@ export {
 	GraphicsType,
 	GraphicsTypeInfo,
 	Layer,
+	LayerRenderer,
 	LayerType,
 	Level,
 	LevelData,
@@ -830,6 +863,7 @@ export {
 	LvMapByteProps,
 	LvMapLayerUpdater,
 	LvMapProps,
+	MapEditorMode,
 	MapEditorProps,
 	MapObject,
 	MapObjectArgs,
@@ -839,7 +873,8 @@ export {
 	Mat3,
 	Mode,
 	MousePosition,
-	LayerRenderer,
+	ObjectRenderer,
+	ObjectType,
 	Overworld,
 	OverworldEvent,
 	OverworldEventsList,

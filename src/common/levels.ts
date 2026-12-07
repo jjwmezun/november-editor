@@ -18,6 +18,7 @@ import {
 	LvMapProps,
 	MapObject,
 	MapObjectArgs,
+	ObjectType,
 } from './types';
 
 const convertBlockLayerDataToJSON = ( layer: Layer ): object => {
@@ -245,43 +246,72 @@ const createMap = (
 	height: number = 20,
 	layers: Layer[] = [],
 	palette: number = 0,
+	blocks: MapObject[] = [],
+	sprites: MapObject[] = [],
 ): LvMap => {
 	return Object.freeze( {
+		addBlock: ( o: MapObjectArgs ) => createMap(
+			width,
+			height,
+			layers,
+			palette,
+			[ ...blocks, createObject( o ) ],
+			sprites,
+		),
 		addLayer: ( type: LayerType ): LvMap => createMap(
 			width,
 			height,
 			[ ...layers, createBlankLayerOfType( type ) ],
 			palette,
 		),
-		getHeightBlocks: () => height,
-		getHeightPixels: () => height * 16,
-		getLayers: () => layers,
-		getWidthBlocks: () => width,
-		getWidthPixels: () => width * 16,
-		getProps: (): LvMapProps => ( {
+		addSprite: ( o: MapObjectArgs ) => createMap(
 			width,
 			height,
 			layers,
 			palette,
+			blocks,
+			[ ...sprites, createObject( o ) ],
+		),
+		getBlocks: () => blocks,
+		getHeightBlocks: () => height,
+		getHeightPixels: () => height * 16,
+		getLayers: () => layers,
+		getProps: (): LvMapProps => ( {
+			blocks,
+			height,
+			layers,
+			palette,
+			sprites,
+			width,
 		} ),
+		getSprites: () => sprites,
+		getWidthBlocks: () => width,
+		getWidthPixels: () => width * 16,
 		removeLayer: ( index: number ) => {
 			const newLayers = [ ...layers ];
 			newLayers.splice( index, 1 );
-			return createMap( width, height, newLayers, palette );
+			return createMap( width, height, newLayers, palette, blocks, sprites );
 		},
 		switchLayers: ( a: number, b: number ): LvMap => {
 			const newLayers = [ ...layers ];
 			const temp = newLayers[ a ];
 			newLayers[ a ] = newLayers[ b ];
 			newLayers[ b ] = temp;
-			return createMap( width, height, newLayers, palette );
+			return createMap( width, height, newLayers, palette, blocks, sprites );
 		},
 		toJSON: () => ( {
-			width,
+			blocks,
 			height,
 			layers: layers.map( convertLayerToJSON ),
 			palette,
+			sprites,
+			width,
 		} ),
+		updateBlock: ( index: number, o: MapObjectArgs ) => {
+			const newBlocks = [ ...blocks ];
+			newBlocks[ index ] = newBlocks[ index ].update( o );
+			return createMap( width, height, layers, palette, newBlocks, sprites );
+		},
 		updateLayer: ( index: number ) => {
 			return {
 				addObject: ( object: MapObjectArgs ) => {
@@ -289,21 +319,21 @@ const createMap = (
 					if ( `objects` in newLayers[ index ].data ) {
 						newLayers[ index ].data.objects.push( createObject( object ) );
 					}
-					return createMap( width, height, newLayers, palette );
+					return createMap( width, height, newLayers, palette, blocks, sprites );
 				},
 				removeObject: ( objectIndex: number ) => {
 					const newLayers = [ ...layers ];
 					if ( `objects` in newLayers[ index ].data ) {
 						newLayers[ index ].data.objects.splice( objectIndex, 1 );
 					}
-					return createMap( width, height, newLayers, palette );
+					return createMap( width, height, newLayers, palette, blocks, sprites );
 				},
 				updateBackgroundGraphics: ( newBackgroundTextureIndex: number ) => {
 					const newLayers = [ ...layers ];
 					if ( `graphics` in newLayers[ index ].data ) {
 						newLayers[ index ].data.graphics = newBackgroundTextureIndex;
 					}
-					return createMap( width, height, newLayers, palette );
+					return createMap( width, height, newLayers, palette, blocks, sprites );
 				},
 				updateObject: ( objectIndex: number, newObject: MapObjectArgs ) => {
 					const newLayers = [ ...layers ];
@@ -311,23 +341,28 @@ const createMap = (
 						newLayers[ index ].data.objects[ objectIndex ] =
 							newLayers[ index ].data.objects[ objectIndex ].update( newObject );
 					}
-					return createMap( width, height, newLayers, palette );
+					return createMap( width, height, newLayers, palette, blocks, sprites );
 				},
 				updateOption: ( key: string, value: unknown ) => {
 					const newLayers = [ ...layers ];
 					newLayers[ index ].data[ key ] = value;
-					return createMap( width, height, newLayers, palette );
+					return createMap( width, height, newLayers, palette, blocks, sprites );
 				},
 			};
 		},
 		updateHeight: ( newHeight: number ) => {
-			return createMap( width, newHeight, layers, palette );
+			return createMap( width, newHeight, layers, palette, blocks, sprites );
 		},
 		updatePalette: ( newPalette: number ) => {
-			return createMap( width, height, layers, newPalette );
+			return createMap( width, height, layers, newPalette, blocks, sprites );
+		},
+		updateSprite: ( index: number, o: MapObjectArgs ) => {
+			const newSprites = [ ...sprites ];
+			newSprites[ index ] = newSprites[ index ].update( o );
+			return createMap( width, height, layers, palette, blocks, newSprites );
 		},
 		updateWidth: ( newWidth: number ) => {
-			return createMap( newWidth, height, layers, palette );
+			return createMap( newWidth, height, layers, palette, blocks, sprites );
 		},
 	} );
 };
@@ -339,12 +374,60 @@ const createRainLayer = (): Layer => {
 	};
 };
 
+const transformObjectDataToObject = (
+	view: DataView,
+	i: number,
+	objects: MapObject[],
+	factoryType: ObjectType,
+): number => {
+	let objectType = 0;
+	let state = `readingType`;
+	while ( state !== `done` ) {
+		if ( state === `readingType` ) {
+			objectType = view.getUint16( i );
+
+			// If type is terminator, move to next layer.
+			if ( objectType === 0xFFFF ) {
+				state = `done`;
+			} else { // Otherwise, interpret bytes as type for next object.
+				state = `readingObjectData`;
+			}
+			i += 2; // Move to bytes after type.
+		} else {
+			// Initialize object with type’s default.
+			const typeFactory = getBlockTypeFactory( factoryType );
+			const object = typeFactory[ objectType ].create( 0, 0, 0 );
+
+			// Go thru each object data type, read from buffer, then move forward bytes read.
+			const data = typeFactory[ objectType ].exportData;
+			data.forEach( ( { type, key } ) => {
+				object[ key ] = view[ `get${ type }` ]( i );
+				i += getDataTypeSize( type );
+			} );
+			objects.push( createObject( { ...object, type: objectType } ) );
+
+			// Since object has been fully read, try reading the next object’s type.
+			state = `readingType`;
+		}
+	}
+	return i;
+};
+
 const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 	const view = new DataView( data );
 
 	// Read width and height from buffer.
 	const { height, layerCount, palette, width } = getDataFromMapHeader( view );
 
+	const blocks: MapObject[] = [];
+	const sprites: MapObject[] = [];
+
+	// Read block data.
+	let i = getMapHeaderSize(); // Initialize to bytes after width, height, palette, & layer count.
+	i = transformObjectDataToObject( view, i, blocks, ObjectType.block );
+	transformObjectDataToObject( view, i, sprites, ObjectType.sprite );
+
+	/*
 	// Read layer data from buffer.
 	const layers: Layer[] = [];
 	let currentLayerIndex = 0;
@@ -420,15 +503,37 @@ const transformMapDataToObject = ( data: ArrayBuffer ): LvMap => {
 			state = `readingType`;
 		}
 	}
-	return createMap( width, height, layers, palette );
+	*/
+
+	return createMap( width, height, [], palette, blocks, sprites );
 };
 
 const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
-	const { height, layers, palette, width } = map.getProps();
+	const { blocks, height, layers, palette, sprites, width } = map.getProps();
 
 	// Initialize data list with width, height, palette, & layers count.
 	const dataList = generateDataList( width, height, layers.length, palette );
 
+	// Generate bytes for block data.
+	let typeFactory = getBlockTypeFactory( ObjectType.block );
+
+	// For each object, add 2 bytes for type, then add bytes for each object data type
+	// & add each datum to data list.
+	blocks.forEach( object => {
+		dataList.push( { type: DataType.Uint16, value: object.type() } );
+		const data = typeFactory[ object.type() ].exportData;
+		dataList.push( ...data.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
+	} );
+	dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
+	typeFactory = getBlockTypeFactory( ObjectType.sprite );
+	sprites.forEach( object => {
+		dataList.push( { type: DataType.Uint16, value: object.type() } );
+		const data = typeFactory[ object.type() ].exportData;
+		dataList.push( ...data.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
+	} );
+	dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
+
+	/*
 	layers.forEach( layer => {
 		// Add layer options.
 		dataList.push( { type: DataType.Uint8, value: convertLayerTypeToByte( layer.type ) } );
@@ -466,6 +571,7 @@ const generateDataBytes = ( map: LvMap ): ArrayBuffer => {
 		// Add terminator for layer.
 		dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
 	} );
+	*/
 
 	// Having calculated the total size, create a buffer, view, & iterate through data list
 	// to set each datum in the buffer.
@@ -495,7 +601,41 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 		let currentLayerType = LayerType.block;
 		let state = `readingLayerOptions`;
 		let type = 0;
+		let objectType = ObjectType.block;
 		i += getMapHeaderSize(); // Move to bytes after width, height, palette, & layer count.
+
+		// Read block & sprite data.
+		for ( let j = 0; j < 2; ++j ) { // Runs twice: once for blocks, 2nd for sprites.
+			state = `readingType`;
+			while ( state !== `done` ) {
+				if ( state === `readingType` ) {
+					type = view.getUint16( i );
+
+					// If type is terminator, move to next layer.
+					if ( type === 0xFFFF ) {
+						i += 2; // Move to bytes after type.
+						state = `done`;
+						objectType = ObjectType.sprite; // Move onto sprites next.
+					} else { // Otherwise, interpret bytes as type for next object.
+						state = `readingObjectData`;
+						i += 2; // Move to bytes after type.
+					}
+				} else {
+					// Go thru each object data type, read from buffer, then move forward bytes read.
+					const typeFactory = getBlockTypeFactory( objectType );
+					const data = typeFactory[ type ].exportData;
+					data.forEach( ( { type } ) => {
+						i += getDataTypeSize( type );
+					} );
+
+					// Since object has been fully read, try reading the next object’s type.
+					state = `readingType`;
+				}
+			}
+		}
+
+		/*
+		state = `readingLayerOptions`;
 		while ( currentLayer < layerCount ) {
 			if ( state === `readingLayerOptions` ) {
 				currentLayerType = convertByteToLayerType( view.getUint8( i ) );
@@ -539,6 +679,8 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 				state = `readingType`;
 			}
 		}
+		*/
+
 		const mapBuffer = new ArrayBuffer( i - start );
 		const mapView = new DataView( mapBuffer );
 		for ( let j = start; j < i; j++ ) {

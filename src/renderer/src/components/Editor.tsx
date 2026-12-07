@@ -34,7 +34,7 @@ import {
 	encodeLevelHeader,
 	generateDataBytes,
 }	from '../../../common/levels';
-import { createObject }	from '../../../common/objects';
+import { createObject, createObjectFromJSONDataGenerator }	from '../../../common/objects';
 import {
 	ByteBlock,
 	Color,
@@ -721,9 +721,18 @@ const Editor = (): ReactElement => {
 				if ( typeof map.palette !== `number` ) {
 					throw new Error( `Invalid map palette for map #${ j } o’ level #${ i }` );
 				}
+				if ( ! Array.isArray( map.blocks ) ) {
+					throw new Error( `Invalid map blocks for map #${ j } o’ level #${ i }` );
+				}
+				if ( ! Array.isArray( map.sprites ) ) {
+					throw new Error( `Invalid map sprites for map #${ j } o’ level #${ i }` );
+				}
 				if ( ! Array.isArray( map.layers ) ) {
 					throw new Error( `Invalid map layers for map #${ j } o’ level #${ i }` );
 				}
+
+				const blocks = map.blocks.map( createObjectFromJSONDataGenerator( j, i ) );
+				const sprites = map.sprites.map( createObjectFromJSONDataGenerator( j, i ) );
 
 				const layers = map.layers.map( ( layer: Record<string, unknown>, k: number ): Layer => {
 					if ( ! layer || typeof layer !== `object` ) {
@@ -833,6 +842,8 @@ const Editor = (): ReactElement => {
 					map.height,
 					layers,
 					map.palette,
+					blocks,
+					sprites,
 				);
 
 				return generateDataBytes( mapBlock );

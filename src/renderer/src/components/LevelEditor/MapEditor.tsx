@@ -9,16 +9,20 @@ import {
 	objectLimitOption,
 	objectTypeHasOption,
 } from '../../../../common/objects';
-import { getMousePosition } from '../../../../common/utils';
+import { createRange, getMousePosition } from '../../../../common/utils';
 import {
 	EditorStateType,
 	LayerType,
 	LvMap,
+	MapEditorMode,
 	MapEditorProps,
+	MapObject,
 	MapObjectArgs,
 	MapRenderer,
+	ObjectType,
 } from '../../../../common/types';
 import { createMapRenderer } from '../../../../common/render-level';
+import { maxLayers } from '../../../../common/constants';
 
 import { LayerOptions } from './LayerOptions';
 import { LayerSelectorList } from './LayerSelectorList';
@@ -32,6 +36,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const [ selected, setSelected ] = useState<{ x: number | null, y: number | null }>( { x: null, y: null } );
 	const [ selectedLayer, setSelectedLayer ] = useState<number | null>( null );
 	const [ selectedObject, setSelectedObject ] = useState<number | null>( null );
+	const [ mapEditorMode, setMapEditorMode ] = useState<MapEditorMode | null>( null );
 	const [ selectedType, setSelectedType ] = useState( 0 );
 	const [ windowScrollX, setWindowScrollX ] = useState( 0 );
 	const [ magnification, setMagnification ] = useState( 1 );
@@ -41,24 +46,24 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 
 	const { graphics, maps, palettes, selectedMap, selectedMapIndex, setSelectedMap, setMaps } = props;
 
-	const { height, layers, palette, width } = selectedMap !== null
-		? selectedMap.getProps()
-		: { height: 0, layers: [], palette: 0, width: 0 };
+	const { blocks, height, layers, palette, sprites, width } = selectedMap.getProps();
 
-	const objects = ( selectedLayer === null
-		|| layers.length < selectedLayer
-		|| ! layers[ selectedLayer ]
-		|| ! ( `objects` in layers[ selectedLayer ].data ) )
-		? []
-		: layers[ selectedLayer ].data.objects ?? [];
+	const objectType = mapEditorMode === MapEditorMode.block
+		? ObjectType.block
+		: mapEditorMode === MapEditorMode.sprite
+			? ObjectType.sprite
+			: null;
+	const objects = mapEditorMode === MapEditorMode.block
+		? blocks
+		: mapEditorMode === MapEditorMode.sprite
+			? sprites
+			: [];
 
 	const layerType = selectedLayer !== null && selectedLayer < layers.length
 		? layers[ selectedLayer ].type
 		: LayerType.block;
-	const typesFactory = getBlockTypeFactory( layerType );
-	const typesFactoryGenerator = getBlockTypeFactoryOfType(
-		selectedLayer && selectedLayer < layers.length ? layers[ selectedLayer ].type : LayerType.block,
-	);
+	const typesFactory = getBlockTypeFactory( objectType ?? ObjectType.block );
+	const typesFactoryGenerator = getBlockTypeFactoryOfType( objectType ?? ObjectType.block );
 	const cursorType = ( editorState === EditorStateType.wresizeHover
 		|| editorState === EditorStateType.wresizeMove )
 		? `ew-resize`
@@ -77,9 +82,6 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const calculateLocalPosition = ( n: number ) => Math.floor( n / ( 16 * magnification ) );
 
 	const addLayer = () => {
-		if ( selectedMap === null ) {
-			return;
-		}
 		const selectedLayerIndex = layers.length;
 		setSelectedLayer( selectedLayerIndex );
 		setSelectedObject( null );
@@ -92,16 +94,21 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	};
 
 	const addObject = ( o: MapObjectArgs ) => {
-		if ( selectedMap === null || selectedLayer === null ) {
+		if ( objectType === null ) {
 			return;
 		}
-		const newMap = selectedMap.updateLayer( selectedLayer ).addObject( o );
+		const newMap = mapEditorMode === MapEditorMode.sprite
+			? selectedMap.addSprite( o )
+			: selectedMap.addBlock( o );
 		updateMap( newMap );
-		const newObjects = newMap.getLayers()[ selectedLayer ]?.data?.objects ?? [];
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateLayerObjects( selectedLayer, newObjects );
+		if ( mapEditorMode === MapEditorMode.sprite ) {
+			renderer.updateSprites( newMap.getSprites() );
+		} else {
+			renderer.updateBlocks( newMap.getBlocks() );
+		}
 	};
 
 	const changeAddLayerOption = ( e: SyntheticEvent ) => {
@@ -117,11 +124,23 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.setSelectedLayer( i );
+		renderer.setSelectedLayer( mapEditorMode, i );
+	};
+
+	const generateModeSelector = ( mode: MapEditorMode, index: number ) => () => {
+		if ( mode === mapEditorMode ) {
+			return;
+		}
+		setSelectedObject( null );
+		setMapEditorMode( mode );
+		if ( ! renderer ) {
+			return;
+		}
+		renderer.setSelectedLayer( mode, index );
 	};
 
 	const moveLayerDown = () => {
-		if ( selectedMap === null || selectedLayer === null ) {
+		if ( selectedLayer === null ) {
 			return;
 		}
 		updateMap( selectedMap.switchLayers( selectedLayer, selectedLayer + 1 ) );
@@ -132,7 +151,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	};
 
 	const moveLayerUp = () => {
-		if ( selectedMap === null || selectedLayer === null ) {
+		if ( selectedLayer === null ) {
 			return;
 		}
 		updateMap( selectedMap.switchLayers( selectedLayer, selectedLayer - 1 ) );
@@ -210,13 +229,15 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		// Handle object manipulation when an object is selected.
 		// When using arrow keys, if shift is held, resize width or height;
 		// otherwise, move.
-		if ( selectedLayer !== null && selectedObject !== null && `objects` in layers[ selectedLayer ].data ) {
+		if ( selectedObject !== null
+			&& ( mapEditorMode === MapEditorMode.block || mapEditorMode === MapEditorMode.sprite )
+		) {
 			if ( e.key === `Delete` ) {
 				removeObject();
 				setSelectedObject( null );
 				return;
 			} else if ( e.key === `ArrowUp` ) {
-				const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+				const object = objects[ selectedObject ];
 				if ( shift ) {
 					const newHeight = objectLimitOption(
 						typesFactory[ object.type() ],
@@ -231,7 +252,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				}
 				return;
 			} else if ( e.key === `ArrowDown` ) {
-				const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+				const object = objects[ selectedObject ];
 				if ( shift ) {
 					const newHeight = objectLimitOption(
 						typesFactory[ object.type() ],
@@ -246,7 +267,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				}
 				return;
 			} else if ( e.key === `ArrowLeft` ) {
-				const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+				const object = objects[ selectedObject ];
 				if ( shift ) {
 					const newWidth = objectLimitOption(
 						typesFactory[ object.type() ],
@@ -261,7 +282,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				}
 				return;
 			} else if ( e.key === `ArrowRight` ) {
-				const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+				const object = objects[ selectedObject ];
 				if ( shift ) {
 					const newWidth = objectLimitOption(
 						typesFactory[ object.type() ],
@@ -292,11 +313,9 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		const { x, y } = getMousePosition( e );
 
 		// Handle moving object when moving mouse in move state.
-		if ( selectedLayer !== null
-			&& selectedObject !== null
-			&& `objects` in layers[ selectedLayer ].data
+		if ( selectedObject !== null
 			&& editorState === EditorStateType.move ) {
-			const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+			const object = objects[ selectedObject ];
 			const xblock = Math.floor( x / 16 );
 			const yblock = Math.floor( y / 16 );
 
@@ -307,11 +326,9 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			return;
 
 		// Handle resizing width in width-resize state.
-		} else if ( selectedLayer !== null
-			&& selectedObject !== null
-			&& `objects` in layers[ selectedLayer ].data
+		} else if ( selectedObject !== null
 			&& editorState === EditorStateType.wresizeMove ) {
-			const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+			const object = objects[ selectedObject ];
 			const position = Math.floor( x / 16 );
 			const diff = position - object.rightBlocks();
 			const newWidth = objectLimitOption( typesFactory[ object.type() ], `width`, object.widthBlocks() + diff );
@@ -323,11 +340,9 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			return;
 
 		// Handle resizing height in height-resize state.
-		} else if ( selectedLayer !== null
-			&& selectedObject !== null
-			&& `objects` in layers[ selectedLayer ].data
+		} else if ( selectedObject !== null
 			&& editorState === EditorStateType.hresizeMove ) {
-			const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+			const object = objects[ selectedObject ];
 			const position = Math.floor( y / 16 );
 			const diff = position - object.bottomBlocks();
 			const newHeight = objectLimitOption(
@@ -346,8 +361,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		// Test if we should show the resize icon & enable resizing,
 		// based on the mouse position being near the edges
 		// & if the object in question allows changing the width or height.
-		if ( selectedLayer !== null && selectedObject !== null && `objects` in layers[ selectedLayer ].data ) {
-			const object = layers[ selectedLayer ].data.objects[ selectedObject ];
+		if ( selectedObject !== null ) {
+			const object = objects[ selectedObject ];
 			const objectType = typesFactory[ object.type() ];
 			if (
 				objectTypeHasOption( objectType, `width` )
@@ -394,17 +409,10 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 
 	// Create object on right click.
 	const onRightClick = ( e: MouseEvent ) => {
-		if ( selectedLayer === null
-			|| layers.length < selectedLayer
-			|| selectedType === null
-		) {
+		if ( objectType === null ) {
 			return;
 		}
 		e.preventDefault();
-
-		if ( selectedLayer === null ) {
-			return;
-		}
 
 		const { x, y } = getMousePosition( e );
 
@@ -465,32 +473,31 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	};
 
 	const updateObject = ( index: number, o: MapObjectArgs ) => {
-		if ( selectedMap === null || selectedLayer === null ) {
+		if ( objectType === null ) {
 			return;
 		}
-		updateMap( selectedMap.updateLayer( selectedLayer ).updateObject( index, o ) );
+		const newMap = mapEditorMode === MapEditorMode.sprite
+			? selectedMap.updateSprite( index, o )
+			: selectedMap.updateBlock( index, o );
+		updateMap( newMap );
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.setSelectedObject( index, objects, layers[ selectedLayer ].type );
-		renderer.updateLayerObjects( selectedLayer, objects );
+		const objects = mapEditorMode === MapEditorMode.sprite
+			? newMap.getSprites()
+			: newMap.getBlocks();
+		const object = objects[ index ];
+		renderer.setSelectedObject( object, objectType );
+		if ( mapEditorMode === MapEditorMode.sprite ) {
+			renderer.updateSprites( objects );
+		} else {
+			renderer.updateBlocks( objects );
+		}
 	};
 
 	const updateMagnification = ( e: React.ChangeEvent<HTMLInputElement> ) => {
 		const value = Number( e.target.value );
 		setMagnification( value );
-
-		if ( renderer === null ) {
-			return;
-		}
-
-		const width = selectedMap === null
-			? 0
-			: selectedMap.getWidthBlocks();
-		const height = selectedMap === null
-			? 0
-			: selectedMap.getHeightBlocks();
-		renderer.updateMagnification( width, height, value );
 	};
 
 	const updateGridOpacity = ( e: React.ChangeEvent<HTMLInputElement> ) => {
@@ -502,6 +509,12 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		}
 
 		renderer.updateGridOpacity( value );
+	};
+
+	const generateSelectedObjectUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLSelectElement;
+		const value = target.value === `null` ? null : parseInt( target.value );
+		setSelectedObject( value );
 	};
 
 	// On canvas load, generate renderer.
@@ -525,6 +538,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			ctx,
 			palettes,
 			graphics,
+			blocks,
+			sprites,
 			layers,
 			palette ?? 0,
 			width,
@@ -557,10 +572,12 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		}
 
 		// Update selected object in renderer..
-		if ( selectedLayer !== null && layers.length > selectedLayer ) {
-			renderer.setSelectedObject( selectedObject, objects, layers[ selectedLayer ].type );
+		if ( selectedObject !== null && objectType !== null ) {
+			renderer.setSelectedObject( objects[ selectedObject ], objectType );
+		} else {
+			renderer.setSelectedObject( null, ObjectType.block );
 		}
-	}, [ renderer, selectedObject ] );
+	}, [ renderer, mapEditorMode, selectedObject ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -597,8 +614,8 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			return;
 		}
 
-		renderer.updateDimensions( width, height );
-	}, [ width, height ] );
+		renderer.updateDimensions( width, height, magnification );
+	}, [ width, height, magnification ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -690,6 +707,26 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				/>
 			</div>
 		</div>
+		<div>
+			<button
+				disabled={ mapEditorMode === MapEditorMode.block }
+				onClick={ generateModeSelector( MapEditorMode.block, 0 ) }
+			>
+				Blocks
+			</button>
+			<button
+				disabled={ mapEditorMode === MapEditorMode.sprite }
+				onClick={ generateModeSelector( MapEditorMode.sprite, 1 ) }
+			>
+				Sprites
+			</button>
+		</div>
+		<div>
+			{ createRange( 0, maxLayers - 1 ).map( ( _, i ) => <button key={ i }>BG Layer { i + 1 }</button> ) }
+		</div>
+		<div>
+			{ createRange( 0, maxLayers - 1 ).map( ( _, i ) => <button key={ i }>FG Layer { i + 1 }</button> ) }
+		</div>
 		{ layers.length > 0 && <LayerSelectorList
 			generateLayerSelector={ generateLayerSelector }
 			layers={ layers }
@@ -719,6 +756,24 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				</button>
 			</div>
 		</div>
+		{ objectType !== null && <div>
+			<label>
+				<span>Object List:</span>
+				<select
+					size={ 10 }
+					value={ selectedObject === null ? undefined : selectedObject }
+					onChange={ generateSelectedObjectUpdater }
+				>
+					<option value="null">Select an object</option>
+					{ objects.map( ( object: MapObject, i: number ) => (
+						<option key={ i } value={ i }>
+							{ i }.
+							{ typesFactory[ object.type() ].name } ( { object.xBlocks() }, { object.yBlocks() } )
+						</option>
+					) ) }
+				</select>
+			</label>
+		</div> }
 		{ selectedLayer !== null && selectedLayer < layers.length && <LayerOptions
 			graphics={ graphics }
 			map={ selectedMap }
@@ -728,7 +783,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 			updateLayer={ selectedMap.updateLayer( selectedLayer ) }
 			updateMap={ updateMap }
 		/> }
-		{ selectedLayer !== null && selectedLayer < layers.length && <div>
+		{ objectType !== null && <div>
 			<div>
 				<label>
 					<div>Type:</div>
@@ -744,9 +799,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 				</label>
 			</div>
 		</div> }
-		{ selectedLayer !== null
-		&& layers.length > selectedLayer
-		&& selectedObject !== null
+		{ selectedObject !== null
 		&& objects.length > selectedObject
 		&& <ObjectOptions
 			objects={ objects }
