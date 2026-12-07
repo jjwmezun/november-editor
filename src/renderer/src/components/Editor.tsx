@@ -22,7 +22,7 @@ import {
 	loadGraphicsFromData,
 } from '../../../common/graphics';
 import {
-	createBackgroundLayer,
+	createImageLayer,
 	createEmptyLayer,
 	createLayerList,
 	createLevel,
@@ -114,7 +114,19 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				// eslint-disable-next-line max-len
 				throw new Error( `Invalid layer scrollY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
 			}
-			return createBackgroundLayer(
+			if ( ! ( `alpha` in layer.data ) || typeof layer.data.alpha !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer alpha for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `moveX` in layer.data ) || typeof layer.data.moveX !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer moveX for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `moveY` in layer.data ) || typeof layer.data.moveY !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer moveY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			return createImageLayer(
 				layer.data.graphics,
 				layer.data.scrollX,
 				layer.data.scrollY,
@@ -122,6 +134,9 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				layer.data.offsetY,
 				layer.data.repeatX,
 				layer.data.repeatY,
+				layer.data.alpha,
+				layer.data.moveX,
+				layer.data.moveY,
 			);
 		} break;
 		case `rain`: {

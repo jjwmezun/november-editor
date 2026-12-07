@@ -65,7 +65,40 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 		updateLayer( imageData.changeScrollY( parseFloat( value ) ) );
 	};
 
+	const generateAlphaUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeAlpha( parseFloat( value ) ) );
+	};
+
+	const generateMoveXUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeMoveX( parseFloat( value ) ) );
+	};
+
+	const generateMoveYUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeMoveY( parseFloat( value ) ) );
+	};
+
 	return <div>
+		<div>
+			<label>
+				<span>Background Graphics:</span>
+				<select
+					value={ imageData.getGraphics() }
+					onChange={ generateBackgroundGraphicsUpdater }
+				>
+					{ graphics.backgrounds.map( ( background, i ) => (
+						<option key={ i } value={ i }>
+							{ background.title() }
+						</option>
+					) ) }
+				</select>
+			</label>
+		</div>
 		<div>
 			<label>
 				<span>Scroll X:</span>
@@ -128,17 +161,35 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 		</div>
 		<div>
 			<label>
-				<span>Background Graphics:</span>
-				<select
-					value={ imageData.getGraphics() }
-					onChange={ generateBackgroundGraphicsUpdater }
-				>
-					{ graphics.backgrounds.map( ( background, i ) => (
-						<option key={ i } value={ i }>
-							{ background.title() }
-						</option>
-					) ) }
-				</select>
+				<span>Alpha:</span>
+				<input
+					max={ 1 }
+					min={ 0 }
+					step={ 0.1 }
+					type="range"
+					value={ imageData.getAlpha() }
+					onChange={ generateAlphaUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Move X:</span>
+				<input
+					type="number"
+					value={ imageData.getMoveX() }
+					onChange={ generateMoveXUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Move Y:</span>
+				<input
+					type="number"
+					value={ imageData.getMoveY() }
+					onChange={ generateMoveYUpdater }
+				/>
 			</label>
 		</div>
 	</div>;

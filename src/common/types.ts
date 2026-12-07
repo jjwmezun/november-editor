@@ -190,14 +190,20 @@ interface GraphicsTypeInfo {
 }
 
 interface ImageLayerData {
+	changeAlpha: ( newAlpha: number ) => Layer,
 	changeGraphics: ( newGraphics: number ) => Layer,
+	changeMoveX: ( newMoveX: number ) => Layer,
+	changeMoveY: ( newMoveY: number ) => Layer,
 	changeOffsetX: ( newOffsetX: number ) => Layer,
 	changeOffsetY: ( newOffsetY: number ) => Layer,
 	changeRepeatX: ( newRepeatX: boolean ) => Layer,
 	changeRepeatY: ( newRepeatY: boolean ) => Layer,
 	changeScrollX: ( newScrollX: number ) => Layer,
 	changeScrollY: ( newScrollY: number ) => Layer,
+	getAlpha: () => number,
 	getGraphics: () => number,
+	getMoveX: () => number,
+	getMoveY: () => number,
 	getOffsetX: () => number,
 	getOffsetY: () => number,
 	getRepeatX: () => boolean,

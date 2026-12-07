@@ -101,7 +101,7 @@ const convertByteToLayerType = ( byte: number ): LayerType => {
 	}
 };
 
-const createBackgroundLayer = (
+const createImageLayer = (
 	graphics: number = 0,
 	scrollX: number = 1.0,
 	scrollY: number = 1.0,
@@ -109,6 +109,9 @@ const createBackgroundLayer = (
 	offsetY: number = 0,
 	repeatX: boolean = true,
 	repeatY: boolean = true,
+	alpha: number = 1.0,
+	moveX: number = 0,
+	moveY: number = 0,
 ): Layer => {
 	return createLayer(
 		LayerType.image,
@@ -120,6 +123,9 @@ const createBackgroundLayer = (
 			repeatY,
 			scrollX,
 			scrollY,
+			alpha,
+			moveX,
+			moveY,
 		},
 	);
 };
@@ -176,7 +182,10 @@ const createLayer = (
 			switch ( newType ) {
 				case ( LayerType.image ): {
 					const newData = {
+						alpha: 1.0,
 						graphics: 0,
+						moveX: 0,
+						moveY: 0,
 						offsetX: 0,
 						offsetY: 0,
 						repeatX: true,
@@ -201,10 +210,31 @@ const createLayer = (
 				throw new Error( `Layer of type ${ type } does not have image data.` );
 			}
 			return Object.freeze( {
+				changeAlpha: ( newAlpha: number ) => {
+					const newData = {
+						...data,
+						alpha: newAlpha,
+					};
+					return createLayer( type, newData );
+				},
 				changeGraphics: ( newGraphics: number ) => {
 					const newData = {
 						...data,
 						graphics: newGraphics,
+					};
+					return createLayer( type, newData );
+				},
+				changeMoveX: ( newMoveX: number ) => {
+					const newData = {
+						...data,
+						moveX: newMoveX,
+					};
+					return createLayer( type, newData );
+				},
+				changeMoveY: ( newMoveY: number ) => {
+					const newData = {
+						...data,
+						moveY: newMoveY,
 					};
 					return createLayer( type, newData );
 				},
@@ -250,11 +280,29 @@ const createLayer = (
 					};
 					return createLayer( type, newData );
 				},
+				getAlpha: () => {
+					if ( data === null || ! ( `alpha` in data ) || typeof data.alpha !== `number` ) {
+						throw new Error( `Image layer data does not have alpha.` );
+					}
+					return data.alpha;
+				},
 				getGraphics: () => {
 					if ( data === null || ! ( `graphics` in data ) || typeof data.graphics !== `number` ) {
 						throw new Error( `Image layer data does not have graphics.` );
 					}
 					return data.graphics;
+				},
+				getMoveX: () => {
+					if ( data === null || ! ( `moveX` in data ) || typeof data.moveX !== `number` ) {
+						throw new Error( `Image layer data does not have moveX.` );
+					}
+					return data.moveX;
+				},
+				getMoveY: () => {
+					if ( data === null || ! ( `moveY` in data ) || typeof data.moveY !== `number` ) {
+						throw new Error( `Image layer data does not have moveY.` );
+					}
+					return data.moveY;
 				},
 				getOffsetX: () => {
 					if ( data === null || ! ( `offsetX` in data ) || typeof data.offsetX !== `number` ) {
@@ -472,6 +520,7 @@ const createMap = (
 			sprites,
 			backgroundLayers.set( index, newLayer ),
 			foregroundLayers,
+			backgroundColor,
 		),
 		updateBlock: ( index: number, o: MapObjectArgs ) => {
 			const newBlocks = [ ...blocks ];
@@ -622,8 +671,14 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 			i += 1;
 			const repeatX = getBitFromNumber( repeatByte, 7 ) !== 0;
 			const repeatY = getBitFromNumber( repeatByte, 6 ) !== 0;
+			const alpha = view.getUint8( i );
+			i += 1;
+			const moveX = view.getFloat32( i );
+			i += 4;
+			const moveY = view.getFloat32( i );
+			i += 4;
 			return Object.freeze( {
-				layer: createBackgroundLayer(
+				layer: createImageLayer(
 					graphics,
 					scrollX,
 					scrollY,
@@ -631,6 +686,9 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 					offsetY,
 					repeatX,
 					repeatY,
+					alpha / 255,
+					moveX,
+					moveY,
 				),
 				i,
 			} );
@@ -705,6 +763,9 @@ const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ):
 				0,
 			];
 			dataList.push( { type: DataType.Uint8, value: getByteFromBits( repeatBits ) } );
+			dataList.push( { type: DataType.Uint8, value: Math.max( Math.min( data.getAlpha(), 1 ), 0 ) * 255 } );
+			dataList.push( { type: DataType.Float32, value: data.getMoveX() } );
+			dataList.push( { type: DataType.Float32, value: data.getMoveY() } );
 		} break;
 	}
 };
@@ -814,7 +875,7 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 					i += 1; // Move to bytes after layer options.
 				} break;
 				case LayerType.image: {
-					i += 19; // Move to bytes after layer options.
+					i += 28; // Move to bytes after layer options.
 				} break;
 				case LayerType.rain: {
 					i += 1; // Move to bytes after layer options.
@@ -958,7 +1019,7 @@ const getTotalSecondsFromMinutesAndSeconds = ( minutes: number, seconds: number 
 };
 
 export {
-	createBackgroundLayer,
+	createImageLayer,
 	createBlockLayer,
 	createEmptyLayer,
 	createLayer,
