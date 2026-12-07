@@ -31,6 +31,28 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 		updateLayer( imageData.changeGraphics( value ) );
 	};
 
+	const generateOffsetXUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeOffsetX( parseFloat( value ) ) );
+	};
+
+	const generateOffsetYUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLInputElement;
+		const value = target.value;
+		updateLayer( imageData.changeOffsetY( parseFloat( value ) ) );
+	};
+
+	const generateRepeatXUpdater = () => {
+		const value = imageData.getRepeatX();
+		updateLayer( imageData.changeRepeatX( ! value ) );
+	};
+
+	const generateRepeatYUpdater = () => {
+		const value = imageData.getRepeatY();
+		updateLayer( imageData.changeRepeatY( ! value ) );
+	};
+
 	const generateScrollXUpdater = ( e: SyntheticEvent ) => {
 		const target = e.target as HTMLInputElement;
 		const value = target.value;
@@ -61,6 +83,46 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 					type="number"
 					value={ imageData.getScrollY() }
 					onChange={ generateScrollYUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Offset X:</span>
+				<input
+					type="number"
+					value={ imageData.getOffsetX() }
+					onChange={ generateOffsetXUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Offset Y:</span>
+				<input
+					type="number"
+					value={ imageData.getOffsetY() }
+					onChange={ generateOffsetYUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Repeat X:</span>
+				<input
+					type="checkbox"
+					checked={ imageData.getRepeatX() }
+					onChange={ generateRepeatXUpdater }
+				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Repeat Y:</span>
+				<input
+					type="checkbox"
+					checked={ imageData.getRepeatY() }
+					onChange={ generateRepeatYUpdater }
 				/>
 			</label>
 		</div>

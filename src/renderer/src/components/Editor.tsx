@@ -89,6 +89,22 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				// eslint-disable-next-line max-len
 				throw new Error( `Invalid graphics for background layer #${ k } o’ map #${ map } o’ level #${ level }` );
 			}
+			if ( ! ( `offsetX` in layer.data ) || typeof layer.data.offsetX !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer offsetX for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `offsetY` in layer.data ) || typeof layer.data.offsetY !== `number` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer offsetY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `repeatX` in layer.data ) || typeof layer.data.repeatX !== `boolean` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer repeatX for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
+			if ( ! ( `repeatY` in layer.data ) || typeof layer.data.repeatY !== `boolean` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer repeatY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
 			if ( ! ( `scrollX` in layer.data ) || typeof layer.data.scrollX !== `number` ) {
 				// eslint-disable-next-line max-len
 				throw new Error( `Invalid layer scrollX for layer #${ k } o’ map #${ map } o’ level #${ level }` );
@@ -101,6 +117,10 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				layer.data.graphics,
 				layer.data.scrollX,
 				layer.data.scrollY,
+				layer.data.offsetX,
+				layer.data.offsetY,
+				layer.data.repeatX,
+				layer.data.repeatY,
 			);
 		} break;
 		case `rain`: {

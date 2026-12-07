@@ -1,5 +1,5 @@
 import { createObject, getBlockTypeFactory } from './objects';
-import { getDataTypeSize, getTotalBytes } from './bytes';
+import { getDataTypeSize, getByteFromBits, getTotalBytes, getBitFromNumber } from './bytes';
 import { createGoal, goals } from './goals';
 import { encodeText, decodeText } from './text';
 import {
@@ -82,11 +82,19 @@ const createBackgroundLayer = (
 	graphics: number = 0,
 	scrollX: number = 1.0,
 	scrollY: number = 1.0,
+	offsetX: number = 0,
+	offsetY: number = 0,
+	repeatX: boolean = true,
+	repeatY: boolean = true,
 ): Layer => {
 	return createLayer(
 		LayerType.image,
 		{
 			graphics,
+			offsetX,
+			offsetY,
+			repeatX,
+			repeatY,
 			scrollX,
 			scrollY,
 		},
@@ -146,6 +154,10 @@ const createLayer = (
 				case ( LayerType.image ): {
 					const newData = {
 						graphics: 0,
+						offsetX: 0,
+						offsetY: 0,
+						repeatX: true,
+						repeatY: true,
 						scrollX: 1.0,
 						scrollY: 1.0,
 						...data,
@@ -173,6 +185,34 @@ const createLayer = (
 					};
 					return createLayer( type, newData );
 				},
+				changeOffsetX: ( newOffsetX: number ) => {
+					const newData = {
+						...data,
+						offsetX: newOffsetX,
+					};
+					return createLayer( type, newData );
+				},
+				changeOffsetY: ( newOffsetY: number ) => {
+					const newData = {
+						...data,
+						offsetY: newOffsetY,
+					};
+					return createLayer( type, newData );
+				},
+				changeRepeatX: ( newRepeatX: boolean ) => {
+					const newData = {
+						...data,
+						repeatX: newRepeatX,
+					};
+					return createLayer( type, newData );
+				},
+				changeRepeatY: ( newRepeatY: boolean ) => {
+					const newData = {
+						...data,
+						repeatY: newRepeatY,
+					};
+					return createLayer( type, newData );
+				},
 				changeScrollX: ( newScrollX: number ) => {
 					const newData = {
 						...data,
@@ -192,6 +232,30 @@ const createLayer = (
 						throw new Error( `Image layer data does not have graphics.` );
 					}
 					return data.graphics;
+				},
+				getOffsetX: () => {
+					if ( data === null || ! ( `offsetX` in data ) || typeof data.offsetX !== `number` ) {
+						throw new Error( `Image layer data does not have offsetX.` );
+					}
+					return data.offsetX;
+				},
+				getOffsetY: () => {
+					if ( data === null || ! ( `offsetY` in data ) || typeof data.offsetY !== `number` ) {
+						throw new Error( `Image layer data does not have offsetY.` );
+					}
+					return data.offsetY;
+				},
+				getRepeatX: () => {
+					if ( data === null || ! ( `repeatX` in data ) || typeof data.repeatX !== `boolean` ) {
+						throw new Error( `Image layer data does not have repeatX.` );
+					}
+					return data.repeatX;
+				},
+				getRepeatY: () => {
+					if ( data === null || ! ( `repeatY` in data ) || typeof data.repeatY !== `boolean` ) {
+						throw new Error( `Image layer data does not have repeatY.` );
+					}
+					return data.repeatY;
 				},
 				getScrollX: () => {
 					if ( data === null || ! ( `scrollX` in data ) || typeof data.scrollX !== `number` ) {
@@ -463,11 +527,23 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 			i += 4;
 			const scrollY = view.getFloat32( i );
 			i += 4;
+			const offsetX = view.getFloat32( i );
+			i += 4;
+			const offsetY = view.getFloat32( i );
+			i += 4;
+			const repeatByte = view.getUint8( i );
+			i += 1;
+			const repeatX = getBitFromNumber( repeatByte, 7 ) !== 0;
+			const repeatY = getBitFromNumber( repeatByte, 6 ) !== 0;
 			return Object.freeze( {
 				layer: createBackgroundLayer(
 					graphics,
 					scrollX,
 					scrollY,
+					offsetX,
+					offsetY,
+					repeatX,
+					repeatY,
 				),
 				i,
 			} );
@@ -529,6 +605,19 @@ const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ):
 			dataList.push( { type: DataType.Uint8, value: data.getGraphics() } );
 			dataList.push( { type: DataType.Float32, value: data.getScrollX() } );
 			dataList.push( { type: DataType.Float32, value: data.getScrollY() } );
+			dataList.push( { type: DataType.Float32, value: data.getOffsetX() } );
+			dataList.push( { type: DataType.Float32, value: data.getOffsetY() } );
+			const repeatBits = [
+				data.getRepeatX() ? 1 : 0,
+				data.getRepeatY() ? 1 : 0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+			];
+			dataList.push( { type: DataType.Uint8, value: getByteFromBits( repeatBits ) } );
 		} break;
 	}
 };
@@ -629,7 +718,7 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 					i += 1; // Move to bytes after layer options.
 				} break;
 				case LayerType.image: {
-					i += 10; // Move to bytes after layer options.
+					i += 19; // Move to bytes after layer options.
 				} break;
 				case LayerType.rain: {
 					i += 1; // Move to bytes after layer options.

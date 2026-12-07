@@ -157,9 +157,17 @@ interface GraphicsTypeInfo {
 
 interface ImageLayerData {
 	changeGraphics: ( newGraphics: number ) => Layer,
+	changeOffsetX: ( newOffsetX: number ) => Layer,
+	changeOffsetY: ( newOffsetY: number ) => Layer,
+	changeRepeatX: ( newRepeatX: boolean ) => Layer,
+	changeRepeatY: ( newRepeatY: boolean ) => Layer,
 	changeScrollX: ( newScrollX: number ) => Layer,
 	changeScrollY: ( newScrollY: number ) => Layer,
 	getGraphics: () => number,
+	getOffsetX: () => number,
+	getOffsetY: () => number,
+	getRepeatX: () => boolean,
+	getRepeatY: () => boolean,
 	getScrollX: () => number,
 	getScrollY: () => number,
 }
