@@ -1,9 +1,9 @@
 import {
 	GraphicsEntry,
-	GraphicTile,
 	MapObject,
 	OverworldLayer,
 	OverworldLayerType,
+	OverworldObjectRenderer,
 	OverworldMap,
 	OverworldRenderer,
 	PaletteList,
@@ -17,6 +17,7 @@ import {
 } from './render';
 import { createMat3 } from './mat';
 import { getOverworldTypeFactory } from './objects';
+import createOWObjectRenderer from './render-ow-object';
 
 function generateRenderer(
 	canvas: HTMLCanvasElement,
@@ -25,18 +26,23 @@ function generateRenderer(
 	palettes: PaletteList,
 	selectedPalette: number,
 	selectedLayer: number,
+	zoom: number,
 ): OverworldRenderer {
 	const ctx = canvas.getContext( `webgl2` );
 	if ( !ctx ) {
 		throw new Error( `WebGL2 context not available` );
 	}
+
+	let mapWidth = map.getWidthBlocks();
+	let mapHeight = map.getHeightBlocks();
+
 	ctx.enable( ctx.BLEND );
 	ctx.blendFunc( ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA );
-	ctx.viewport( 0, 0, ctx.canvas.width, ctx.canvas.height );
+	ctx.viewport( 0, 0, mapWidth * 16 * zoom, mapHeight * 16 * zoom );
 
 	const layers = map.getLayersList();
 
-	let objectRenderers = layers.map( ( layer: OverworldLayer, i: number ) => createObjectRenderer(
+	let objectRenderers = layers.map( ( layer: OverworldLayer, i: number ) => createOWObjectRenderer(
 		ctx,
 		layer.getType(),
 		palettes,
@@ -48,6 +54,10 @@ function generateRenderer(
 	objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer, i: number ) => {
 		objectRenderer.updateObjects( layers[ i ].getObjectsList() );
 		objectRenderer.updatePalette( selectedPalette );
+		objectRenderer.updateDimensions(
+			mapWidth,
+			mapHeight,
+		);
 	} );
 
 	const water = ( () => {
@@ -463,9 +473,8 @@ function generateRenderer(
 	let showGrid = true;
 
 	const render = () => {
-		ctx.clearColor( 0.0, 0.0, 0.0, 0.0 );
-		ctx.clear( ctx.COLOR_BUFFER_BIT );
-		water.render();
+		ctx.clear( ctx.COLOR_BUFFER_BIT | ctx.DEPTH_BUFFER_BIT );
+		//water.render();
 		objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer ) => {
 			objectRenderer.render();
 		} );
@@ -490,7 +499,7 @@ function generateRenderer(
 		updateLayers: ( map: OverworldMap, objects: Array<readonly MapObject[]>, selectedLayer: number ): void => {
 			const layers = map.getLayersList();
 			objectRenderers = layers.map( ( layer: OverworldLayer, i: number ) => {
-				const objectRenderer = createObjectRenderer(
+				const objectRenderer = createOWObjectRenderer(
 					ctx,
 					layer.getType(),
 					palettes,
@@ -501,8 +510,8 @@ function generateRenderer(
 				objectRenderer.updateObjects( objects[ i ] );
 				objectRenderer.updatePalette( selectedPalette );
 				objectRenderer.updateDimensions(
-					map.getWidthTiles(),
-					map.getHeightTiles(),
+					mapWidth,
+					mapHeight,
 				);
 				return objectRenderer;
 			} );
@@ -514,16 +523,18 @@ function generateRenderer(
 		updateHoverTile: ( x: number, y: number ): void => {
 			hover.updatePosition( x, y );
 		},
-		updateResolution: ( width: number, height: number ): void => {
-			ctx.viewport( 0, 0, width * 32, height * 32 );
+		updateResolution: ( width: number, height: number, zoom: number ): void => {
+			mapWidth = width;
+			mapHeight = height;
+			ctx.viewport( 0, 0, mapWidth * 16 * zoom, mapHeight * 16 * zoom );
 			water.updateResolution( width, height );
 			selectedObject.updateCanvas( width, height );
 			hover.updateResolution( width, height );
 			gridLines.updateResolution( width, height );
 			objectRenderers.map( ( objectRenderer: OverworldObjectRenderer ) => {
 				objectRenderer.updateDimensions(
-					width * 2,
-					height * 2,
+					width,
+					height,
 				);
 			} );
 		},
@@ -539,219 +550,6 @@ function generateRenderer(
 			showGrid = _showGrid;
 		},
 	} );
-}
-
-function createObjectRenderer(
-	ctx: WebGL2RenderingContext,
-	type: OverworldLayerType,
-	palettes: PaletteList,
-	graphics: GraphicsEntry,
-	selectedPalette: number,
-	isSelected: boolean,
-): OverworldObjectRenderer {
-	const program = createShaderProgram(
-		ctx,
-		[
-			{
-				type: ShaderType.VERTEX_SHADER,
-				source: `#version 300 es
-
-					in vec2 a_position;
-					in vec2 a_texture_coords;
-					in vec3 a_modelx;
-					in vec3 a_modely;
-					in vec3 a_modelz;
-					in vec3 a_texmodelx;
-					in vec3 a_texmodely;
-					in vec3 a_texmodelz;
-					in float a_animation;
-
-					out vec2 v_texture_coords;
-
-					uniform float u_animation;
-					uniform vec2 u_scroll;
-
-					void main() {
-						mat3 model = mat3(
-							a_modelx,
-							a_modely,
-							a_modelz
-						);
-						gl_Position = vec4( vec3( a_position, 1.0 ) * model, 1.0 ) + vec4( u_scroll, 0.0, 0.0 );
-						mat3 texmodel = mat3(
-							a_texmodelx,
-							a_texmodely,
-							a_texmodelz
-						);
-						float animation = 0.0;
-						if ( a_animation > 0.0 ) {
-							animation = mod( floor( u_animation / 8.0 ), a_animation ) / 128.0;
-						}
-						mat3 animation_model = mat3(
-							vec3( 1.0, 0.0, animation ),
-							vec3( 0.0, 1.0, 0.0 ),
-							vec3( 0.0, 0.0, 1.0 )
-						);
-						vec3 coords = vec3( a_texture_coords, 1.0 ) * texmodel * animation_model;
-						v_texture_coords = coords.xy;
-					}
-				`,
-			},
-			{
-				type: ShaderType.FRAGMENT_SHADER,
-				source: `#version 300 es
-
-					precision mediump float;
-
-					in vec2 v_texture_coords;
-
-					out vec4 frag_color;
-
-					uniform sampler2D u_palette_texture;
-					uniform sampler2D u_tileset_texture;
-					uniform float u_palette_index;
-					uniform float u_alpha;
-
-					void main() {
-						float u_palette_count = ${ palettes.getLength() }.0;
-						frag_color = texture(
-							u_palette_texture,
-							vec2(
-								texture( u_tileset_texture, v_texture_coords ).x,
-								u_palette_index / u_palette_count
-							)
-						);
-						frag_color.a *= u_alpha;
-					}
-				`,
-			},
-		],
-	);
-
-	const renderObject = createRenderTextureObject( ctx, program );
-
-	// Setup textures.
-	const paletteTexture = palettes.createTexture( ctx, 0 );
-	const tilesetTexture = graphics.createTexture( ctx, 1 );
-	renderObject.addTextureUniform( `u_palette_texture`, 0, paletteTexture );
-	renderObject.addTextureUniform( `u_tileset_texture`, 1, tilesetTexture );
-
-	// Init palette index uniform.
-	program.setUniform1f( `u_palette_index`, selectedPalette );
-	program.setUniform1f( `u_alpha`, isSelected ? 1.0 : 0.5 );
-	program.setUniform1f( `u_animation`, 0 );
-
-	const instanceVbo = ctx.createBuffer();
-
-	let canvasWidth = ctx.canvas.width;
-	let canvasHeight = ctx.canvas.height;
-	let tiles: GraphicTile[] = [];
-
-	const updateModels = () => {
-		const modelsList: number[] = tiles.reduce(
-			( acc: number[], tile: GraphicTile ) => {
-				const {
-					animation,
-					srcHeight,
-					srcWidth,
-					srcx,
-					srcy,
-					x,
-					y,
-					flipx,
-					flipy,
-				} = tile;
-				const modelWidth = ( 8 / canvasWidth ) * srcWidth;
-				const modelHeight = ( 8 / canvasHeight ) * srcHeight;
-				const model = createMat3()
-					.translate( [
-						-1 + ( 1 + ( 2 / srcWidth ) * x ) * modelWidth * 2,
-						1 - ( 1 + ( 2 / srcHeight ) * y ) * modelHeight * 2,
-					] )
-					.scale( [
-						modelWidth * 2 * ( flipx ? -1 : 1 ),
-						modelHeight * 2 * ( flipy ? -1 : 1 ),
-					] );
-				const texmodel = createMat3()
-					.translate( [
-						srcx / graphics.getWidthTiles(),
-						srcy / graphics.getHeightTiles(),
-					] )
-					.scale( [
-						1 / ( graphics.getWidthTiles() / srcWidth ),
-						1 / ( graphics.getWidthTiles() / srcHeight ),
-					] );
-				return acc.concat( model.getList().concat( texmodel.getList() ) ).concat( animation );
-			},
-			[],
-		);
-
-		ctx.bindBuffer( ctx.ARRAY_BUFFER, instanceVbo );
-		ctx.bufferData(
-			ctx.ARRAY_BUFFER,
-			new Float32Array( modelsList ),
-			ctx.DYNAMIC_DRAW,
-		);
-	};
-
-	updateModels();
-
-	[ `x`, `y`, `z` ].forEach( ( name, i ) => {
-		renderObject.addInstanceAttribute( `a_model${ name }`, 3, ctx.FLOAT, false, 76, i * 12 );
-	} );
-
-	[ `x`, `y`, `z` ].forEach( ( name, i ) => {
-		renderObject.addInstanceAttribute( `a_texmodel${ name }`, 3, ctx.FLOAT, false, 76, 36 + i * 12 );
-	} );
-	renderObject.addInstanceAttribute( `a_animation`, 1, ctx.FLOAT, false, 76, 72 );
-
-	return Object.freeze( {
-		render: () => {
-			program.use();
-			renderObject.renderInstances( tiles.length );
-		},
-		setSelectedLayer: ( isSelected: boolean ) => {
-			program.use();
-			program.setUniform1f( `u_alpha`, isSelected ? 1 : 0.5 );
-		},
-		updateAnimationFrame: ( frame: number ) => {
-			program.use();
-			program.setUniform1f( `u_animation`, frame );
-		},
-		updateDimensions: ( width: number, height: number ) => {
-			program.use();
-			canvasWidth = width * 16;
-			canvasHeight = height * 16;
-			updateModels();
-		},
-		updateObjects: ( objects: readonly MapObject[] ) => {
-			program.use();
-			const typeFactory = getOverworldTypeFactory( type );
-			tiles = objects.reduce(
-				( acc: GraphicTile[], object: MapObject ) => {
-					// Ignore hidden tiles.
-					return ( object.hidden() )
-						? acc
-						: acc.concat( typeFactory[ object.type() ].generateTiles( object, acc ) );
-				},
-				[],
-			);
-			updateModels();
-		},
-		updatePalette: ( palette: number ) => {
-			program.use();
-			program.setUniform1f( `u_palette_index`, palette );
-		},
-	} );
-}
-
-interface OverworldObjectRenderer {
-	render: () => void;
-	setSelectedLayer: ( isSelected: boolean ) => void;
-	updateAnimationFrame: ( frame: number ) => void;
-	updateDimensions: ( width: number, height: number ) => void;
-	updateObjects: ( objects: readonly MapObject[] ) => void;
-	updatePalette: ( palette: number ) => void;
 }
 
 export default generateRenderer;

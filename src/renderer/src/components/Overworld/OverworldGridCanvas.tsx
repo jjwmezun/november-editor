@@ -17,8 +17,6 @@ import { getMousePosition } from '../../../../common/utils';
 import generateRenderer from '../../../../common/render-ow';
 import { getOverworldTypeGenerator } from '../../../../common/objects';
 
-const zoom = 2;
-
 function getLayerObjects(
 	layer: OverworldLayer,
 	map: OverworldMap,
@@ -89,6 +87,8 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 	const [ hover, setHover ] = useState<Coordinates>( { x: -1, y: -1 } );
 	const [ renderer, setRenderer ] = useState<OverworldRenderer | null>( null );
 	const [ showGrid, setShowGrid ] = useState<boolean>( true );
+	const [ zoom, setZoom ] = useState<number>( 1 );
+
 	const {
 		graphics,
 		map,
@@ -195,9 +195,14 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		setSelectedObject( null );
 	};
 
+	const updateZoom = ( e: React.ChangeEvent<HTMLInputElement> ) => {
+		const value = Number( e.target.value );
+		setZoom( value );
+	};
+
 	useEffect( () => {
 		if ( canvasRef.current ) {
-			const newRenderer = generateRenderer( canvasRef.current, map, graphics, palettes, 2, selectedLayer );
+			const newRenderer = generateRenderer( canvasRef.current, map, graphics, palettes, 2, selectedLayer, zoom );
 			setRenderer( newRenderer );
 		}
 	}, [ canvasRef ] );
@@ -242,8 +247,8 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateResolution( width, height );
-	}, [ height, renderer, width ] );
+		renderer.updateResolution( width, height, zoom );
+	}, [ height, width, zoom ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -275,6 +280,20 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		<h2>O’erworld Canvas</h2>
 		<div>
 			<label>
+				<span>Zoom:</span>
+				<input
+					max={ 8 }
+					min={ 1 }
+					step={ 0.25 }
+					type="range"
+					value={ zoom }
+					onChange={ updateZoom }
+				/>
+				<span>{ zoom }</span>
+			</label>
+		</div>
+		<div>
+			<label>
 				<input
 					type="checkbox"
 					checked={ showGrid }
@@ -286,8 +305,8 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		<div className="overworld__canvas">
 			<canvas
 				ref={ canvasRef }
-				height={ map.getHeightPixels() * zoom }
-				width={ map.getWidthPixels() * zoom }
+				height={ height * 16 * zoom }
+				width={ width * 16 * zoom }
 				onClick={ onClick }
 				onContextMenu={ onRightClick }
 				onMouseMove={ onMouseMove }

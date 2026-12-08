@@ -7088,8 +7088,8 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 		],
 		generateTiles: ( object: MapObject ) => {
 			const list: GraphicTile[] = [];
-			for ( let y = object.yTiles(); y < object.bottomTiles(); y++ ) {
-				for ( let x = object.xTiles(); x < object.rightTiles(); x++ ) {
+			for ( let y = object.yBlocks(); y < object.bottomBlocks(); y++ ) {
+				for ( let x = object.xBlocks(); x < object.rightBlocks(); x++ ) {
 					list.push( createTile( {
 						x,
 						y,
@@ -7166,60 +7166,13 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 				height: object.heightBlocks(),
 			},
 		],
-		generateTiles: ( object: MapObject, currentTiles: GraphicTile[] ) => {
+		generateTiles: ( object: MapObject ) => {
 			const list: GraphicTile[] = [];
-			let topLeftSet = false;
-			currentTiles.forEach( ( tile: GraphicTile ) => {
-				const { x, y } = tile;
-				if ( y === object.yTiles() && x === object.xTiles() ) {
-					tile.x = object.xTiles();
-					tile.y = object.yTiles();
-					tile.srcx = 2;
-					topLeftSet = true;
-				}
-			} );
-			if ( !topLeftSet ) {
-				list.push( createTile( {
-					x: object.xTiles(),
-					y: object.yTiles(),
-					srcx: 4,
-				} ) );
-				list.push( createTile( {
-					x: object.xTiles(),
-					y: object.yTiles() + 1,
-					srcx: 1,
-				} ) );
-			}
-			list.push( createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles(),
-				srcx: 3,
-			} ) );
-			list.push( createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles() + 1,
-				srcx: 1,
-			} ) );
-			for ( let x = object.xTiles() + tilesPerBlock; x < object.rightTiles(); x += tilesPerBlock ) {
+			for ( let x = object.xBlocks(); x < object.rightBlocks(); ++x ) {
 				list.push( createTile( {
 					x,
-					y: object.yTiles(),
-					srcx: 4,
-				} ) );
-				list.push( createTile( {
-					x: x + 1,
-					y: object.yTiles(),
+					y: object.yBlocks(),
 					srcx: 3,
-				} ) );
-				list.push( createTile( {
-					x,
-					y: object.yTiles() + 1,
-					srcx: 1,
-				} ) );
-				list.push( createTile( {
-					x: x + 1,
-					y: object.yTiles() + 1,
-					srcx: 1,
 				} ) );
 			}
 			return list;
@@ -7280,60 +7233,13 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 				height: object.heightBlocks(),
 			},
 		],
-		generateTiles: ( object: MapObject, currentTiles: GraphicTile[] ) => {
+		generateTiles: ( object: MapObject ) => {
 			const list: GraphicTile[] = [];
-			let topLeftSet = false;
-			currentTiles.forEach( ( tile: GraphicTile ) => {
-				const { x, y } = tile;
-				if ( y === object.yTiles() && x === object.xTiles() ) {
-					tile.x = object.xTiles();
-					tile.y = object.yTiles();
-					tile.srcx = 2;
-					topLeftSet = true;
-				}
-			} );
-			if ( !topLeftSet ) {
+			for ( let y = object.yBlocks(); y < object.bottomBlocks(); ++y ) {
 				list.push( createTile( {
-					x: object.xTiles(),
-					y: object.yTiles(),
-					srcx: 8,
-				} ) );
-				list.push( createTile( {
-					x: object.xTiles() + 1,
-					y: object.yTiles(),
-					srcx: 1,
-				} ) );
-			}
-			list.push( createTile( {
-				x: object.xTiles(),
-				y: object.yTiles() + 1,
-				srcx: 6,
-			} ) );
-			list.push( createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles() + 1,
-				srcx: 1,
-			} ) );
-			for ( let y = object.yTiles() + tilesPerBlock; y < object.bottomTiles(); y += tilesPerBlock ) {
-				list.push( createTile( {
-					x: object.xTiles(),
+					x: object.xBlocks(),
 					y,
-					srcx: 8,
-				} ) );
-				list.push( createTile( {
-					x: object.xTiles(),
-					y: y + 1,
-					srcx: 6,
-				} ) );
-				list.push( createTile( {
-					x: object.xTiles() + 1,
-					y,
-					srcx: 1,
-				} ) );
-				list.push( createTile( {
-					x: object.xTiles() + 1,
-					y: y + 1,
-					srcx: 1,
+					srcx: 5,
 				} ) );
 			}
 			return list;
@@ -7397,38 +7303,12 @@ const owSpriteTypes: readonly MapObjectType[] = Object.freeze( [
 		],
 		generateTiles: ( object: MapObject ) => [
 			createTile( {
-				x: object.xTiles(),
-				y: object.yTiles(),
+				x: object.xBlocks(),
+				y: object.yBlocks(),
 				srcx: 0,
-				srcy: 2,
+				srcy: 1,
 				w: 1,
 				h: 1,
-			} ),
-			createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles(),
-				srcx: 1,
-				srcy: 2,
-				w: 1,
-				h: 1,
-			} ),
-			createTile( {
-				x: object.xTiles(),
-				y: object.yTiles() + 1,
-				srcx: 2,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 3,
-			} ),
-			createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles() + 1,
-				srcx: 4,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 3,
 			} ),
 		],
 		exportData: [
@@ -7477,44 +7357,10 @@ const owSpriteTypes: readonly MapObjectType[] = Object.freeze( [
 		],
 		generateTiles: ( object: MapObject ) => [
 			createTile( {
-				x: object.xTiles(),
-				y: object.yTiles(),
-				srcx: 6,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 9,
-			} ),
-			createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles(),
-				srcx: 6,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 9,
-				flipx: true,
-			} ),
-			createTile( {
-				x: object.xTiles(),
-				y: object.yTiles() + 1,
-				srcx: 6,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 9,
-				flipy: true,
-			} ),
-			createTile( {
-				x: object.xTiles() + 1,
-				y: object.yTiles() + 1,
-				srcx: 6,
-				srcy: 2,
-				w: 1,
-				h: 1,
-				animation: 9,
-				flipx: true,
-				flipy: true,
+				x: object.xBlocks(),
+				y: object.yBlocks(),
+				srcx: 3,
+				srcy: 1,
 			} ),
 		],
 		exportData: [

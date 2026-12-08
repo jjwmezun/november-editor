@@ -225,6 +225,8 @@ const createGraphicsEntry = (
 		getHeightTiles: () => heightTiles,
 		getWidthPixels,
 		getHeightPixels,
+		getWidthBlocks: () => Math.floor( widthTiles / 2 ),
+		getHeightBlocks: () => Math.floor( heightTiles / 2 ),
 		getPixels: () => pixels,
 		importPixels: ( newPixels, importWidth, importHeight, tileIndex ) => {
 			const tileX = tileIndex % widthTiles;

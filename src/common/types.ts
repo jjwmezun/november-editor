@@ -134,6 +134,8 @@ interface GraphicsEntry {
 	getHeightTiles: () => number,
 	getWidthPixels: () => number,
 	getHeightPixels: () => number,
+	getWidthBlocks: () => number,
+	getHeightBlocks: () => number,
 	getPixels: () => number[],
 	importPixels: ( newPixels: number[], importWidth: number, importHeight: number, tileIndex: number ) => void,
 	slug: () => string,
@@ -412,7 +414,7 @@ interface MapObjectType {
 	name: string,
 	create: ( id: number, x: number, y: number ) => MapObjectArgs,
 	generateHighlight: ( object: MapObject ) => Rect[],
-	generateTiles: ( object: MapObject, currentTiles: GraphicTile[] ) => GraphicTile[],
+	generateTiles: ( object: MapObject ) => GraphicTile[],
 	exportData: ByteBlockRef[],
 	options: MapObjectTypeOption[],
 }
@@ -629,6 +631,15 @@ enum OverworldLayerType {
 	sprite = `sprite`,
 }
 
+interface OverworldObjectRenderer {
+	render: () => void;
+	setSelectedLayer: ( isSelected: boolean ) => void;
+	updateAnimationFrame: ( frame: number ) => void;
+	updateDimensions: ( width: number, height: number ) => void;
+	updateObjects: ( objects: readonly MapObject[] ) => void;
+	updatePalette: ( palette: number ) => void;
+}
+
 interface OverworldMap {
 	addLayer: ( type: OverworldLayerType ) => Overworld;
 	getHeightBlocks: () => number;
@@ -693,7 +704,7 @@ interface OverworldRenderer {
 	updateLayers: ( map: OverworldMap, objects: Array<readonly MapObject[]>, selectedLayer: number ) => void,
 	updateLayerObjects: ( layer: number, objects: readonly MapObject[], i: number | null ) => void,
 	updateHoverTile: ( x: number, y: number ) => void,
-	updateResolution: ( width: number, height: number ) => void,
+	updateResolution: ( width: number, height: number, zoom: number ) => void,
 	updateSelectedObject: ( i: number | null, objects: readonly MapObject[] ) => void,
 	updateSelectedLayer: ( selectedLayer: number ) => void,
 	updateShowGrid: ( _showGrid: boolean ) => void,
@@ -933,6 +944,7 @@ export {
 	OverworldLayerControlsProps,
 	OverworldLayerData,
 	OverworldLayerType,
+	OverworldObjectRenderer,
 	OverworldMap,
 	OverworldMapControlsProps,
 	OverworldMapData,
