@@ -199,7 +199,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		if ( canvasRef.current ) {
 			const newRenderer = generateRenderer( canvasRef.current, map, graphics, palettes, 2, selectedLayer );
 			setRenderer( newRenderer );
-			newRenderer.render();
 		}
 	}, [ canvasRef ] );
 
@@ -211,7 +210,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 			selectedObject,
 			objects,
 		);
-		renderer.render();
 	}, [ objects, selectedObject, renderer ] );
 
 	useEffect( () => {
@@ -223,7 +221,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 			getObjectsForAllLayers( layers, map, selectedEventFrames, selectedFrame ),
 			selectedLayer,
 		);
-		renderer.render();
 	}, [ layers, selectedFrame, selectedEventFrames ] );
 
 	useEffect( () => {
@@ -232,7 +229,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		}
 		renderer.updateSelectedLayer( selectedLayer );
 		renderer.updateLayerObjects( selectedLayer, objects, selectedObject );
-		renderer.render();
 	}, [ selectedLayer ] );
 
 	useEffect( () => {
@@ -240,7 +236,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 			return;
 		}
 		renderer.updateShowGrid( showGrid );
-		renderer.render();
 	}, [ showGrid, renderer ] );
 
 	useEffect( () => {
@@ -248,7 +243,6 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 			return;
 		}
 		renderer.updateResolution( width, height );
-		renderer.render();
 	}, [ height, renderer, width ] );
 
 	useEffect( () => {
@@ -264,7 +258,7 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 				prevTicks = ticks;
 			} else {
 				const delta = ticks - prevTicks;
-				if ( delta > 1000 / 8 ) {
+				if ( delta > 1000 / 60 ) {
 					renderer.updateAnimationFrame( ++frame );
 					renderer.render();
 					prevTicks = ticks;

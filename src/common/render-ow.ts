@@ -88,11 +88,11 @@ function generateRenderer(
 						in vec2 v_texture_coords;
 
 						out vec4 frag_color;
-	
+
 						uniform sampler2D u_palette_texture;
 						uniform sampler2D u_tileset_texture;
 						uniform float u_palette_index;
-	
+
 						void main() {
 							float u_palette_count = ${ palettes.getLength() }.0;
 							frag_color = texture(
@@ -462,13 +462,6 @@ function generateRenderer(
 
 	let showGrid = true;
 
-	const updateAnimation = ( delta: number ): void => {
-		water.updateAnimation( delta );
-		render();
-		window.requestAnimationFrame( updateAnimation );
-	};
-	window.requestAnimationFrame( updateAnimation );
-
 	const render = () => {
 		ctx.clearColor( 0.0, 0.0, 0.0, 0.0 );
 		ctx.clear( ctx.COLOR_BUFFER_BIT );
@@ -489,6 +482,7 @@ function generateRenderer(
 			selectedObject.setSelected( id, objects );
 		},
 		updateAnimationFrame: ( frame: number ): void => {
+			water.updateAnimation( frame );
 			objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer ) => {
 				objectRenderer.updateAnimationFrame( frame );
 			} );
@@ -516,11 +510,9 @@ function generateRenderer(
 		updateLayerObjects: ( layer: number, objects: readonly MapObject[], i: number | null ) => {
 			objectRenderers[ layer ].updateObjects( objects );
 			selectedObject.setSelected( i, objects );
-			render();
 		},
 		updateHoverTile: ( x: number, y: number ): void => {
 			hover.updatePosition( x, y );
-			render();
 		},
 		updateResolution: ( width: number, height: number ): void => {
 			ctx.viewport( 0, 0, width * 32, height * 32 );
@@ -537,7 +529,6 @@ function generateRenderer(
 		},
 		updateSelectedObject: ( i: number | null, objects: readonly MapObject[] ): void => {
 			selectedObject.setSelected( i, objects );
-			render();
 		},
 		updateSelectedLayer: ( selectedLayer: number ): void => {
 			objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer, i: number ) => {
@@ -592,12 +583,17 @@ function createObjectRenderer(
 							a_texmodely,
 							a_texmodelz
 						);
-						float animation = mod( u_animation, a_animation ) - 1.0;
-						vec3 coords = vec3( a_texture_coords, 1.0 ) * texmodel;
-						v_texture_coords = coords.xy;
-						if ( animation > 0.0 ) {
-							v_texture_coords.x += animation * ( 1.0 / 128.0 );
+						float animation = 0.0;
+						if ( a_animation > 0.0 ) {
+							animation = mod( floor( u_animation / 8.0 ), a_animation ) / 128.0;
 						}
+						mat3 animation_model = mat3(
+							vec3( 1.0, 0.0, animation ),
+							vec3( 0.0, 1.0, 0.0 ),
+							vec3( 0.0, 0.0, 1.0 )
+						);
+						vec3 coords = vec3( a_texture_coords, 1.0 ) * texmodel * animation_model;
+						v_texture_coords = coords.xy;
 					}
 				`,
 			},
