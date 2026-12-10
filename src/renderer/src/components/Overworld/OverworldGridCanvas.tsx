@@ -9,7 +9,7 @@ import {
 	OverworldEventUpdateChange,
 	OverworldEventUpdateRemove,
 	OverworldGridCanvasProps,
-	OverworldLayer,
+	OverworldLayerType,
 	OverworldMap,
 	OverworldRenderer,
 } from '../../../../common/types';
@@ -18,19 +18,21 @@ import generateRenderer from '../../../../common/render-ow';
 import { getOverworldTypeGenerator } from '../../../../common/objects';
 
 function getLayerObjects(
-	layer: OverworldLayer,
+	layerMode: OverworldLayerType,
 	map: OverworldMap,
 	selectedEventFrames: readonly OverworldEventFrame[],
 	selectedFrame: number,
 ): readonly MapObject[] {
-	const objects = [ ...layer.getObjectsList() ];
+	const objects = layerMode === OverworldLayerType.sprite
+		? [ ...map.getSprites() ]
+		: [ ...map.getBlocks() ];
 
 	// Update objects shown & editable based on frames going up to current frame.
-	if ( selectedEventFrames.length !== 0 ) {
+	if ( layerMode === OverworldLayerType.block && selectedEventFrames.length !== 0 ) {
 		for ( let i = 0; i <= selectedFrame; i++ ) {
 			const updates = selectedEventFrames[ i ] ? selectedEventFrames[ i ].getUpdates() : [];
 			updates.forEach( update => {
-				if ( update.getMap() !== map.getId() || update.getLayer() !== layer.getId() ) {
+				if ( update.getMap() !== map.getId() ) {
 					return;
 				}
 
@@ -67,21 +69,6 @@ function getLayerObjects(
 	return objects;
 }
 
-function getObjectsForAllLayers(
-	layers: readonly OverworldLayer[],
-	map: OverworldMap,
-	selectedEventFrames: readonly OverworldEventFrame[],
-	selectedFrame: number,
-): Array<readonly MapObject[]> {
-	const layerObjects : Array<readonly MapObject[]> = [];
-
-	layers.forEach( layer => {
-		layerObjects.push( getLayerObjects( layer, map, selectedEventFrames, selectedFrame ) );
-	} );
-
-	return layerObjects;
-}
-
 function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 	const canvasRef = useRef<HTMLCanvasElement>( null );
 	const [ hover, setHover ] = useState<Coordinates>( { x: -1, y: -1 } );
@@ -91,25 +78,22 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 
 	const {
 		graphics,
+		layerMode,
 		map,
 		palettes,
 		selectedEventFrames,
 		selectedFrame,
-		selectedLayer,
 		selectedObject,
 		selectedObjectType,
 		setOverworld,
 		setSelectedObject,
-		updateLayerLatestId,
 		updateSelectedEventFrame,
 	} = props;
 
-	const layers = map.getLayersList();
-	const layer = layers[ selectedLayer ];
 	const width = map.getWidthBlocks();
 	const height = map.getHeightBlocks();
-	const typeGenerator = getOverworldTypeGenerator( layer.getType() );
-	const objects = getLayerObjects( layer, map, selectedEventFrames, selectedFrame );
+	const typeGenerator = getOverworldTypeGenerator( layerMode );
+	const objects = getLayerObjects( layerMode, map, selectedEventFrames, selectedFrame );
 
 	// Select object on left click.
 	const onClick = ( e: MouseEvent ) => {
@@ -135,14 +119,14 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 				&& gridY >= object.yBlocks()
 				&& gridY < object.bottomBlocks()
 			) {
-				newSelectedObject = objects[ i ].id();
+				newSelectedObject = layerMode === OverworldLayerType.sprite ? i : objects[ i ].id();
+				console.log( newSelectedObject );
 				break;
 			}
 		}
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.setSelectedObject( newSelectedObject, objects );
 		setSelectedObject( newSelectedObject );
 	};
 
@@ -173,24 +157,21 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		const gridX = Math.floor( x / ( 16 * zoom ) );
 		const gridY = Math.floor( y / ( 16 * zoom ) );
 
-		const object = typeGenerator( layer.getLatestId(), selectedObjectType, gridX, gridY );
+		const newId = layerMode === OverworldLayerType.sprite ? 0 : map.getLatestId();
+		const object = typeGenerator( newId, selectedObjectType, gridX, gridY );
 
 		// If not in an event frame, add the object globally.
 		// Otherwise, add an event addition instead.
-		if ( selectedEventFrames.length === 0 ) {
-			setOverworld( layer.addObject( object ) );
+		if ( layerMode === OverworldLayerType.sprite ) {
+			setOverworld( map.addSprite( object ) );
+		} else if ( selectedEventFrames.length === 0 ) {
+			setOverworld( map.addBlock( object ) );
 		} else {
 			const updatedFrame = selectedEventFrames[ selectedFrame ].addEventAdd(
 				map.getId(),
-				layer.getId(),
 				object,
 			);
 			updateSelectedEventFrame( updatedFrame );
-
-			// Because we’re not updating the layer objects,
-			// we need to manually update the layer’s latest ID
-			// so event add objects don’t share IDs.
-			updateLayerLatestId();
 		}
 		setSelectedObject( null );
 	};
@@ -202,7 +183,7 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 
 	useEffect( () => {
 		if ( canvasRef.current ) {
-			const newRenderer = generateRenderer( canvasRef.current, map, graphics, palettes, 2, selectedLayer, zoom );
+			const newRenderer = generateRenderer( canvasRef.current, map, graphics, palettes, 2, layerMode, zoom );
 			setRenderer( newRenderer );
 		}
 	}, [ canvasRef ] );
@@ -211,30 +192,24 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		if ( ! renderer ) {
 			return;
 		}
-		renderer.updateSelectedObject(
-			selectedObject,
-			objects,
-		);
+
+		// If ID is set, search for object & set rects based on that object.
+		let object : MapObject | null = null;
+		if ( selectedObject !== null ) {
+			if ( layerMode === OverworldLayerType.sprite ) {
+				object = map.getSprites()[ selectedObject ];
+			} else {
+				for ( let i = 0; i < objects.length; ++i ) {
+					if ( objects[ i ].id() === selectedObject ) {
+						object = objects[ i ];
+						break;
+					}
+				}
+			}
+		}
+
+		renderer.updateSelectedObject( object, layerMode );
 	}, [ objects, selectedObject, renderer ] );
-
-	useEffect( () => {
-		if ( ! renderer ) {
-			return;
-		}
-		renderer.updateLayers(
-			map,
-			getObjectsForAllLayers( layers, map, selectedEventFrames, selectedFrame ),
-			selectedLayer,
-		);
-	}, [ layers, selectedFrame, selectedEventFrames ] );
-
-	useEffect( () => {
-		if ( ! renderer ) {
-			return;
-		}
-		renderer.updateSelectedLayer( selectedLayer );
-		renderer.updateLayerObjects( selectedLayer, objects, selectedObject );
-	}, [ selectedLayer ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {
@@ -249,6 +224,24 @@ function OverworldGridCanvas( props: OverworldGridCanvasProps ): ReactElement {
 		}
 		renderer.updateResolution( width, height, zoom );
 	}, [ height, width, zoom ] );
+
+	useEffect( () => {
+		if ( ! renderer ) {
+			return;
+		}
+		renderer.updateSelectedLayer( layerMode );
+	}, [ layerMode, renderer ] );
+
+	useEffect( () => {
+		if ( ! renderer ) {
+			return;
+		}
+		if ( layerMode === OverworldLayerType.sprite ) {
+			renderer.updateSprites( objects );
+		} else {
+			renderer.updateBlocks( objects );
+		}
+	}, [ layerMode, objects, renderer ] );
 
 	useEffect( () => {
 		if ( ! renderer ) {

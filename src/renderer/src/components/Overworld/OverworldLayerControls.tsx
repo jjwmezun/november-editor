@@ -4,65 +4,32 @@ import React, { SyntheticEvent } from "react";
 import { OverworldLayerControlsProps, OverworldLayerType } from "../../../../common/types";
 
 function OverworldLayerControls( props: OverworldLayerControlsProps ): React.ReactElement {
-	const {
-		addLayer,
-		layers,
-		moveLayerDown,
-		moveLayerUp,
-		removeLayer,
-		selectedLayer,
-		selectedLayerType,
-		setSelectedLayer,
-		setSelectedLayerType,
-		setSelectedObject,
-		setSelectedObjectType,
-	} = props;
+	const { overworldEditorMode, setOverworldEditorMode } = props;
 
-	const generateLayerChanger = ( index: number ) => (): void => {
-		setSelectedLayer( index );
-		setSelectedObject( null );
-		setSelectedObjectType( 0 );
-	};
-
-	const updateLayerType = ( e: SyntheticEvent<HTMLSelectElement> ): void => {
-		const value = e.currentTarget.value as OverworldLayerType;
-		setSelectedLayerType( value );
+	const generateEditorModeChanger = ( mode: OverworldLayerType ) => (): void => {
+		setOverworldEditorMode( mode );
 	};
 
 	return <div>
 		<h2>Layer controls:</h2>
 		<ul>
-			{ layers.map( ( layer, i ) => <li key={ i }>
+			<li>
 				<button
-					disabled={ selectedLayer === i }
-					onClick={ generateLayerChanger( i ) }
+					disabled={ overworldEditorMode === OverworldLayerType.block }
+					onClick={ generateEditorModeChanger( OverworldLayerType.block ) }
 				>
-					Layer #{ i + 1 } – { OverworldLayerType[ layer.getType() ] }
+					Blocks
 				</button>
-			</li> ) }
+			</li>
+			<li>
+				<button
+					disabled={ overworldEditorMode === OverworldLayerType.sprite }
+					onClick={ generateEditorModeChanger( OverworldLayerType.sprite ) }
+				>
+					Sprites
+				</button>
+			</li>
 		</ul>
-		<div>
-			<label>
-				Layer type
-				<select value={ selectedLayerType } onChange={ updateLayerType }>
-					{ Object.keys( OverworldLayerType ).map( ( key, i ) => <option
-						key={ i }
-						value={ key }
-					>
-						{ OverworldLayerType[ key as OverworldLayerType ] }
-					</option> ) }
-				</select>
-			</label>
-			<button disabled={ layers.length >= 255 } onClick={ addLayer }>Add layer</button>
-			<button disabled={ layers.length <= 1 } onClick={ removeLayer }>Remove layer</button>
-			<button disabled={ selectedLayer <= 0 } onClick={ moveLayerUp }>↑</button>
-			<button
-				disabled={ selectedLayer >= layers.length - 1 }
-				onClick={ moveLayerDown }
-			>
-				↓
-			</button>
-		</div>
 	</div>;
 }
 

@@ -19,19 +19,16 @@ import OverworldObjectOptions from './Overworld/OverworldObjectOptions';
 
 function OverworldMode( props: OverworldModeProps ): ReactElement {
 	const { exitMode, graphics, overworld, palettes, setOverworld } = props;
-	const [ selectedLayer, setSelectedLayer ] = useState<number>( 0 );
-	const [ selectedLayerType, setSelectedLayerType ] = useState<OverworldLayerType>( OverworldLayerType.block );
 	const [ selectedEvent, setSelectedEvent ] = useState<number>( 0 );
 	const [ selectedEventFrame, setSelectedEventFrame ] = useState<number>( 0 );
 	const [ selectedMap, setSelectedMap ] = useState<number>( 0 );
 	const [ selectedObject, setSelectedObject ] = useState<number | null>( null );
 	const [ selectedObjectType, setSelectedObjectType ] = useState<number>( 0 );
+	const [ overworldEditorMode, setOverworldEditorMode ] = useState<OverworldLayerType>( OverworldLayerType.block );
 
 	const maps = overworld.getMapsList();
 	const map = maps[ selectedMap ];
-	const layers = map.getLayersList();
-	const layer = layers[ selectedLayer ];
-	const typesFactory = getOverworldTypeFactory( layer.getType() );
+	const typesFactory = getOverworldTypeFactory( overworldEditorMode );
 
 	const eventsList = overworld.getEventsList();
 	const selectedEventEntry = selectedEvent > 0 ? eventsList.getEntry( selectedEvent - 1 ) : null;
@@ -39,31 +36,13 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		? selectedEventEntry.getEntry( selectedEventFrame )
 		: null;
 
-	const addLayer = (): void => setOverworld( map.addLayer( selectedLayerType ) );
-
 	const addMap = (): void => setOverworld( overworld.addMap() );
 
 	const generateMapSelector = ( index: number ) => (): void => {
 		setSelectedMap( index );
-		setSelectedLayer( 0 );
+		setOverworldEditorMode( OverworldLayerType.block );
 		setSelectedObject( null );
 		setSelectedObjectType( 0 );
-	};
-
-	const moveLayerDown = (): void => {
-		if ( selectedLayer >= layers.length - 1 ) {
-			return;
-		}
-		setOverworld( map.moveLayerDown( selectedLayer ) );
-		setSelectedLayer( selectedLayer + 1 );
-	};
-
-	const moveLayerUp = (): void => {
-		if ( selectedLayer <= 0 ) {
-			return;
-		}
-		setOverworld( map.moveLayerUp( selectedLayer ) );
-		setSelectedLayer( selectedLayer - 1 );
 	};
 
 	const moveMapUp = (): void => {
@@ -82,17 +61,10 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		setSelectedMap( selectedMap + 1 );
 	};
 
-	const removeLayer = (): void => {
-		setOverworld( map.removeLayer( selectedLayer ) );
-		setSelectedLayer( Math.max( 0, selectedLayer - 1 ) );
-		setSelectedObject( null );
-		setSelectedObjectType( 0 );
-	};
-
 	const removeMap = (): void => {
 		setOverworld( overworld.removeMap( selectedMap ) );
 		setSelectedMap( Math.max( 0, selectedMap - 1 ) );
-		setSelectedLayer( 0 );
+		setOverworldEditorMode( OverworldLayerType.block );
 		setSelectedObject( null );
 		setSelectedObjectType( 0 );
 	};
@@ -101,12 +73,16 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		if ( selectedObject === null ) {
 			return;
 		}
-		setOverworld( layer.removeObject( selectedObject ) );
+		setOverworld( overworldEditorMode === OverworldLayerType.sprite
+			? map.removeSprite( selectedObject )
+			: map.removeBlock( selectedObject ) );
 		setSelectedObject( null );
 	};
 
 	const updateObject = ( id: number, object: MapObjectArgs ): void => {
-		setOverworld( layer.updateObject( id, object ) );
+		setOverworld( overworldEditorMode === OverworldLayerType.sprite
+			? map.updateSprite( id, object )
+			: map.updateBlock( id, object ) );
 	};
 
 	const updateEventFrame = ( frame: OverworldEventFrame, i: number ): void => {
@@ -125,16 +101,11 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		updateEventFrame( frame, selectedEventFrame );
 	};
 
-	const updateLayerLatestId = (): void => {
-		setOverworld( ( overworld: Overworld ) => {
-			// Make sure we reload these so we’re not updating the o’erworld with outdated data.
-			const maps = overworld.getMapsList();
-			const map = maps[ selectedMap ];
-			const layers = map.getLayersList();
-			const layer = layers[ selectedLayer ];
-
-			return layer.updateLatestId();
-		} );
+	const updateEditorMode = ( mode: OverworldLayerType ): void => {
+		setOverworldEditorMode( mode );
+		setSelectedObject( null );
+		setSelectedEvent( 0 );
+		setSelectedEventFrame( 0 );
 	};
 
 	return <div>
@@ -154,30 +125,20 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		/>
 		<OverworldGridCanvas
 			graphics={ graphics }
+			layerMode={ overworldEditorMode }
 			map={ map }
 			palettes={ palettes }
 			selectedEventFrames={ selectedEventEntry === null ? [] : selectedEventEntry.getFrames() }
 			selectedFrame={ selectedEventFrame }
-			selectedLayer={ selectedLayer }
 			selectedObject={ selectedObject }
 			selectedObjectType={ selectedObjectType }
 			setOverworld={ setOverworld }
 			setSelectedObject={ setSelectedObject }
-			updateLayerLatestId={ updateLayerLatestId }
 			updateSelectedEventFrame={ updateSelectedEventFrame }
 		/>
 		<OverworldLayerControls
-			addLayer={ addLayer }
-			layers={ layers }
-			moveLayerDown={ moveLayerDown }
-			moveLayerUp={ moveLayerUp }
-			removeLayer={ removeLayer }
-			selectedLayer={ selectedLayer }
-			selectedLayerType={ selectedLayerType }
-			setSelectedLayer={ setSelectedLayer }
-			setSelectedLayerType={ setSelectedLayerType }
-			setSelectedObject={ setSelectedObject }
-			setSelectedObjectType={ setSelectedObjectType }
+			overworldEditorMode={ overworldEditorMode }
+			setOverworldEditorMode={ updateEditorMode }
 		/>
 		<OverworldObjectControls
 			typesFactory={ typesFactory }
@@ -185,11 +146,11 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 			setSelectedObjectType={ setSelectedObjectType }
 		/>
 		{ selectedObject !== null && <OverworldObjectOptions
+			layerMode={ overworldEditorMode }
 			removeObject={ removeObject }
 			selectedEventEntry={ selectedEventEntry }
 			selectedEventFrameEntry={ selectedEventFrameEntry }
 			selectedFrame={ selectedEventFrame }
-			selectedLayer={ layer }
 			selectedMap={ map }
 			selectedObjectIndex={ selectedObject }
 			setSelectedObject={ setSelectedObject }
@@ -200,6 +161,7 @@ function OverworldMode( props: OverworldModeProps ): ReactElement {
 		/> }
 		<OverworldEventControls
 			eventsList={ overworld.getEventsList() }
+			layerMode={ overworldEditorMode }
 			selectedEvent={ selectedEvent }
 			selectedEventFrame={ selectedEventFrame }
 			setOverworld={ setOverworld }

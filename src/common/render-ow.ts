@@ -1,9 +1,7 @@
 import {
 	GraphicsEntry,
 	MapObject,
-	OverworldLayer,
 	OverworldLayerType,
-	OverworldObjectRenderer,
 	OverworldMap,
 	OverworldRenderer,
 	PaletteList,
@@ -25,7 +23,7 @@ function generateRenderer(
 	graphics: GraphicsEntry,
 	palettes: PaletteList,
 	selectedPalette: number,
-	selectedLayer: number,
+	layerMode: OverworldLayerType,
 	zoom: number,
 ): OverworldRenderer {
 	const ctx = canvas.getContext( `webgl2` );
@@ -40,25 +38,29 @@ function generateRenderer(
 	ctx.blendFunc( ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA );
 	ctx.viewport( 0, 0, mapWidth * 16 * zoom, mapHeight * 16 * zoom );
 
-	const layers = map.getLayersList();
-
-	let objectRenderers = layers.map( ( layer: OverworldLayer, i: number ) => createOWObjectRenderer(
+	const blockRenderer = createOWObjectRenderer(
 		ctx,
-		layer.getType(),
+		OverworldLayerType.block,
 		palettes,
 		graphics,
 		selectedPalette,
-		selectedLayer === i,
-	) );
+		layerMode === OverworldLayerType.block,
+		map.getBlocks(),
+		mapWidth,
+		mapHeight,
+	);
 
-	objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer, i: number ) => {
-		objectRenderer.updateObjects( layers[ i ].getObjectsList() );
-		objectRenderer.updatePalette( selectedPalette );
-		objectRenderer.updateDimensions(
-			mapWidth,
-			mapHeight,
-		);
-	} );
+	const spriteRenderer = createOWObjectRenderer(
+		ctx,
+		OverworldLayerType.sprite,
+		palettes,
+		graphics,
+		selectedPalette,
+		layerMode === OverworldLayerType.sprite,
+		map.getSprites(),
+		mapWidth,
+		mapHeight,
+	);
 
 	const water = ( () => {
 		const program = createShaderProgram(
@@ -305,25 +307,14 @@ function generateRenderer(
 				canvasHeight = newHeight;
 				updateModels();
 			},
-			setSelected: ( id: number | null, objects: readonly MapObject[] ) => {
+			setSelected: ( object: MapObject | null, layerMode: OverworldLayerType ) => {
 				program.use();
-				const typeFactory = getOverworldTypeFactory( OverworldLayerType.block );
+				const typeFactory = getOverworldTypeFactory( layerMode );
 
-				// Reset rects.
-				rects = [];
-
-				// If ID is set, search for object & set rects based on that object.
-				if ( id !== null ) {
-					let object : MapObject | null = null;
-					for ( let i = 0; i < objects.length; ++i ) {
-						if ( objects[ i ].id() === id ) {
-							object = objects[ i ];
-							break;
-						}
-					}
-					if ( object ) {
-						rects = typeFactory[ object.type() ].generateHighlight( object );
-					}
+				if ( object ) {
+					rects = typeFactory[ object.type() ].generateHighlight( object );
+				} else {
+					rects = [];
 				}
 				updateModels();
 			},
@@ -474,10 +465,8 @@ function generateRenderer(
 
 	const render = () => {
 		ctx.clear( ctx.COLOR_BUFFER_BIT | ctx.DEPTH_BUFFER_BIT );
-		//water.render();
-		objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer ) => {
-			objectRenderer.render();
-		} );
+		blockRenderer.render();
+		spriteRenderer.render();
 		selectedObject.render();
 		hover.render();
 		if ( showGrid ) {
@@ -487,38 +476,13 @@ function generateRenderer(
 
 	return Object.freeze( {
 		render,
-		setSelectedObject: ( id: number | null, objects: readonly MapObject[] ) => {
-			selectedObject.setSelected( id, objects );
-		},
 		updateAnimationFrame: ( frame: number ): void => {
 			water.updateAnimation( frame );
-			objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer ) => {
-				objectRenderer.updateAnimationFrame( frame );
-			} );
+			blockRenderer.updateAnimationFrame( frame );
+			spriteRenderer.updateAnimationFrame( frame );
 		},
-		updateLayers: ( map: OverworldMap, objects: Array<readonly MapObject[]>, selectedLayer: number ): void => {
-			const layers = map.getLayersList();
-			objectRenderers = layers.map( ( layer: OverworldLayer, i: number ) => {
-				const objectRenderer = createOWObjectRenderer(
-					ctx,
-					layer.getType(),
-					palettes,
-					graphics,
-					selectedPalette,
-					selectedLayer === i,
-				);
-				objectRenderer.updateObjects( objects[ i ] );
-				objectRenderer.updatePalette( selectedPalette );
-				objectRenderer.updateDimensions(
-					mapWidth,
-					mapHeight,
-				);
-				return objectRenderer;
-			} );
-		},
-		updateLayerObjects: ( layer: number, objects: readonly MapObject[], i: number | null ) => {
-			objectRenderers[ layer ].updateObjects( objects );
-			selectedObject.setSelected( i, objects );
+		updateBlocks: ( blocks: readonly MapObject[] ): void => {
+			blockRenderer.updateObjects( blocks );
 		},
 		updateHoverTile: ( x: number, y: number ): void => {
 			hover.updatePosition( x, y );
@@ -531,23 +495,26 @@ function generateRenderer(
 			selectedObject.updateCanvas( width, height );
 			hover.updateResolution( width, height );
 			gridLines.updateResolution( width, height );
-			objectRenderers.map( ( objectRenderer: OverworldObjectRenderer ) => {
-				objectRenderer.updateDimensions(
-					width,
-					height,
-				);
-			} );
+			blockRenderer.updateDimensions( width, height );
+			spriteRenderer.updateDimensions( width, height );
 		},
-		updateSelectedObject: ( i: number | null, objects: readonly MapObject[] ): void => {
-			selectedObject.setSelected( i, objects );
+		updateSelectedObject: ( object: MapObject | null, layerMode: OverworldLayerType ): void => {
+			selectedObject.setSelected( object, layerMode );
 		},
-		updateSelectedLayer: ( selectedLayer: number ): void => {
-			objectRenderers.forEach( ( objectRenderer: OverworldObjectRenderer, i: number ) => {
-				objectRenderer.setSelectedLayer( selectedLayer === i );
-			} );
+		updateSelectedLayer: ( layerMode: OverworldLayerType ): void => {
+			if ( layerMode === OverworldLayerType.sprite ) {
+				blockRenderer.setSelectedLayer( false );
+				spriteRenderer.setSelectedLayer( true );
+			} else {
+				blockRenderer.setSelectedLayer( true );
+				spriteRenderer.setSelectedLayer( false );
+			}
 		},
 		updateShowGrid: ( _showGrid: boolean ): void => {
 			showGrid = _showGrid;
+		},
+		updateSprites: ( sprites: readonly MapObject[] ): void => {
+			spriteRenderer.updateObjects( sprites );
 		},
 	} );
 }

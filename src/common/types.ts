@@ -509,13 +509,13 @@ interface OverworldEventUpdateRemove {
 }
 
 interface OverworldEventUpdateAdd {
-	encode: ( layerType: OverworldLayerType ) => ByteBlock[];
+	encode: () => ByteBlock[];
 	getObject: () => MapObject,
 	toJSON: () => object,
 }
 
 interface OverworldEventUpdateChange {
-	encode: ( layerType: OverworldLayerType, objectType: number ) => ByteBlock[];
+	encode: ( objectType: number ) => ByteBlock[];
 	getChanges: () => MapObjectArgs,
 	getObjectId: () => number,
 	toJSON: () => object,
@@ -530,7 +530,6 @@ enum OverworldEventUpdateType {
 interface OverworldEventUpdate {
 	encode: ( maps: readonly OverworldMap[], events: readonly OverworldEvent[] ) => ByteBlock[];
 	getObjectId: () => number,
-	getLayer: () => number,
 	getMap: () => number,
 	getType: () => OverworldEventUpdateType,
 	getUpdate: () => OverworldEventUpdateAdd | OverworldEventUpdateChange | OverworldEventUpdateRemove,
@@ -538,17 +537,17 @@ interface OverworldEventUpdate {
 }
 
 interface OverworldEventFrame {
-	addEventAdd: ( map: number, layer: number, object: MapObject ) => OverworldEventFrame,
-	addEventChange: ( map: number, layer: number, objectId: number, changes: object ) => OverworldEventFrame,
-	addEventRemove: ( map: number, layer: number, objectId: number ) => OverworldEventFrame,
+	addEventAdd: ( map: number, object: MapObject ) => OverworldEventFrame,
+	addEventChange: ( map: number, objectId: number, changes: object ) => OverworldEventFrame,
+	addEventRemove: ( map: number, objectId: number ) => OverworldEventFrame,
 	encode: ( maps: readonly OverworldMap[], events: readonly OverworldEvent[] ) => ByteBlock[];
 	getDuration: () => number,
 	getUpdates: () => readonly OverworldEventUpdate[],
-	getUpdateById: ( objectId: number, mapId: number, layerId: number ) => OverworldEventUpdate | null,
-	removeUpdate: ( mapId: number, layerId: number, objectId: number ) => OverworldEventFrame,
+	getUpdateById: ( objectId: number, mapId: number ) => OverworldEventUpdate | null,
+	removeUpdate: ( mapId: number, objectId: number ) => OverworldEventFrame,
 	toJSON: () => object,
 	updateDuration: ( newDuration: number ) => OverworldEventFrame,
-	updateEvent: ( objectId: number, mapId: number, layerId: number, changes: object ) => OverworldEventFrame,
+	updateEvent: ( objectId: number, mapId: number, changes: object ) => OverworldEventFrame,
 }
 
 interface OverworldEvent {
@@ -566,6 +565,7 @@ interface OverworldEvent {
 
 interface OverworldEventControlsProps {
 	eventsList: OverworldEventsList,
+	layerMode: OverworldLayerType,
 	selectedEvent: number,
 	selectedEventFrame: number,
 	setOverworld: ( overworld: Overworld ) => void,
@@ -578,52 +578,21 @@ interface OverworldEventControlsProps {
 
 interface OverworldGridCanvasProps {
 	graphics: GraphicsEntry,
+	layerMode: OverworldLayerType,
 	map: OverworldMap,
 	palettes: PaletteList,
 	selectedEventFrames: readonly OverworldEventFrame[],
 	selectedFrame: number,
-	selectedLayer: number,
 	selectedObject: number | null,
 	selectedObjectType: number,
 	setOverworld: ( overworld: Overworld ) => void,
 	setSelectedObject: ( object: number | null ) => void,
-	updateLayerLatestId: () => void,
 	updateSelectedEventFrame: ( frame: OverworldEventFrame ) => void,
 }
 
-interface OverworldLayer {
-	addObject( object: MapObject ): Overworld;
-	getId: () => number;
-	getLatestId: () => number;
-	getObject: ( index: number ) => MapObject;
-	getObjectsList: () => readonly MapObject[];
-	getType: () => OverworldLayerType;
-	encode: () => ByteBlock[];
-	removeObject: ( index: number ) => Overworld;
-	toJSON: () => object;
-	updateLatestId: () => Overworld;
-	updateObject: ( id: number, changes: MapObjectArgs ) => Overworld;
-}
-
 interface OverworldLayerControlsProps {
-	addLayer: () => void;
-	layers: readonly OverworldLayer[];
-	moveLayerDown: () => void;
-	moveLayerUp: () => void;
-	removeLayer: () => void;
-	selectedLayer: number;
-	selectedLayerType: OverworldLayerType;
-	setSelectedLayer: ( index: number ) => void;
-	setSelectedLayerType: ( type: OverworldLayerType ) => void;
-	setSelectedObject: ( object: number | null ) => void;
-	setSelectedObjectType: ( type: number ) => void;
-}
-
-interface OverworldLayerData {
-	id: number;
-	latestId: number;
-	objects: readonly MapObject[];
-	type: OverworldLayerType;
+	overworldEditorMode: OverworldLayerType;
+	setOverworldEditorMode: ( mode: OverworldLayerType ) => void;
 }
 
 enum OverworldLayerType {
@@ -641,22 +610,25 @@ interface OverworldObjectRenderer {
 }
 
 interface OverworldMap {
-	addLayer: ( type: OverworldLayerType ) => Overworld;
+	addBlock: ( object: MapObject ) => Overworld;
+	addSprite: ( object: MapObject ) => Overworld;
+	getBlocks: () => readonly MapObject[];
 	getHeightBlocks: () => number;
 	getHeightPixels: () => number;
 	getHeightTiles: () => number;
 	getId: () => number;
-	getLayersList: () => readonly OverworldLayer[];
+	getLatestId: () => number;
+	getSprites: () => readonly MapObject[];
 	getWidthBlocks: () => number;
 	getWidthPixels: () => number;
 	getWidthTiles: () => number;
 	encode: () => ByteBlock[];
-	moveLayerDown: ( index: number ) => Overworld;
-	moveLayerUp: ( index: number ) => Overworld;
-	removeLayer: ( index: number ) => Overworld;
+	removeBlock: ( index: number ) => Overworld;
+	removeSprite: ( index: number ) => Overworld;
 	toJSON: () => object;
+	updateBlock: ( id: number, object: MapObjectArgs ) => Overworld;
+	updateSprite: ( id: number, object: MapObjectArgs ) => Overworld;
 	updateHeight: ( newHeight: number ) => Overworld;
-	updateLayer: ( index: number, layer: OverworldLayerData ) => Overworld;
 	updateWidth: ( newWidth: number ) => Overworld;
 }
 
@@ -671,10 +643,11 @@ interface OverworldMapControlsProps {
 }
 
 interface OverworldMapData {
+	blocks: readonly MapObject[];
 	height: number;
 	id: number;
 	latestId: number;
-	layers: readonly OverworldLayerData[];
+	sprites: readonly MapObject[];
 	width: number;
 }
 
@@ -699,15 +672,14 @@ interface OverworldObjectControlsProps {
 
 interface OverworldRenderer {
 	render: () => void,
-	setSelectedObject: ( i: number | null, objects: readonly MapObject[] ) => void,
 	updateAnimationFrame: ( frame: number ) => void,
-	updateLayers: ( map: OverworldMap, objects: Array<readonly MapObject[]>, selectedLayer: number ) => void,
-	updateLayerObjects: ( layer: number, objects: readonly MapObject[], i: number | null ) => void,
+	updateBlocks: ( blocks: readonly MapObject[] ) => void,
 	updateHoverTile: ( x: number, y: number ) => void,
 	updateResolution: ( width: number, height: number, zoom: number ) => void,
-	updateSelectedObject: ( i: number | null, objects: readonly MapObject[] ) => void,
-	updateSelectedLayer: ( selectedLayer: number ) => void,
+	updateSelectedObject: ( object: MapObject | null, layerMode: OverworldLayerType ) => void,
+	updateSelectedLayer: ( layerMode: OverworldLayerType ) => void,
 	updateShowGrid: ( _showGrid: boolean ) => void,
+	updateSprites: ( sprites: readonly MapObject[] ) => void,
 }
 
 interface Palette {
@@ -940,9 +912,7 @@ export {
 	OverworldEventUpdateType,
 	OverworldEventFrame,
 	OverworldGridCanvasProps,
-	OverworldLayer,
 	OverworldLayerControlsProps,
-	OverworldLayerData,
 	OverworldLayerType,
 	OverworldObjectRenderer,
 	OverworldMap,

@@ -6,6 +6,7 @@ import {
 	OverworldEventUpdateAdd,
 	OverworldEventUpdateChange,
 	OverworldEventUpdateRemove,
+	OverworldLayerType,
 } from '../../../../common/types';
 
 interface UpdateInfoProps {
@@ -38,13 +39,14 @@ function UpdateInfo( props: UpdateInfoProps ): ReactElement {
 	}
 
 	return <span>
-		{ `M ${ update.getMap() }, L ${ update.getLayer() }: ${ update.getType() } – ${ JSON.stringify( data ) }` }
+		{ `M ${ update.getMap() }: ${ update.getType() } – ${ JSON.stringify( data ) }` }
 	</span>;
 }
 
 function OverworldEventControls( props: OverworldEventControlsProps ): ReactElement {
 	const {
 		eventsList,
+		layerMode,
 		selectedEvent,
 		selectedEventFrame,
 		setOverworld,
@@ -64,7 +66,9 @@ function OverworldEventControls( props: OverworldEventControlsProps ): ReactElem
 
 	const addEvent = (): void => {
 		setOverworld( eventsList.addEvent() );
-		setSelectedEvent( eventsList.getLength() + 1 );
+		if ( layerMode !== OverworldLayerType.sprite ) {
+			setSelectedEvent( eventsList.getLength() + 1 );
+		}
 		setSelectedEventFrame( 0 );
 		setSelectedObject( null );
 	};
@@ -80,14 +84,15 @@ function OverworldEventControls( props: OverworldEventControlsProps ): ReactElem
 	};
 
 	const generateEventSelector = ( index: number ) => (): void => {
-		if ( selectedEvent !== index ) {
+		if ( layerMode === OverworldLayerType.block && selectedEvent !== index ) {
 			setSelectedEvent( index );
 			setSelectedEventFrame( 0 );
+			setSelectedObject( null );
 		}
 	};
 
 	const generateFrameSelector = ( index: number ) => (): void => {
-		if ( selectedEventFrame !== index ) {
+		if ( layerMode === OverworldLayerType.block && selectedEventFrame !== index ) {
 			setSelectedEventFrame( index );
 			setSelectedObject( null );
 		}
@@ -132,7 +137,6 @@ function OverworldEventControls( props: OverworldEventControlsProps ): ReactElem
 		}
 		const updatedFrame = selectedEventFrameEntry.removeUpdate(
 			update.getMap(),
-			update.getLayer(),
 			update.getObjectId(),
 		);
 		updateSelectedEventFrame( updatedFrame );
@@ -143,7 +147,6 @@ function OverworldEventControls( props: OverworldEventControlsProps ): ReactElem
 			frames.forEach( ( frame, index ) => {
 				frame = frame.removeUpdate(
 					update.getMap(),
-					update.getLayer(),
 					update.getObjectId(),
 				);
 				updateEventFrame( frame, selectedEventFrame + 1 + index );
@@ -152,55 +155,58 @@ function OverworldEventControls( props: OverworldEventControlsProps ): ReactElem
 	};
 
 	return <div>
-		<div>
-			<ul>
-				<li>
-					<button disabled={ selectedEvent === 0 } onClick={ generateEventSelector( 0 ) }>
-						Start
-					</button>
-				</li>
-				{ eventsList.map( ( _event: OverworldEvent, index: number ) => <li key={ index }>
-					<button disabled={ selectedEvent === index + 1 } onClick={ generateEventSelector( index + 1 ) }>
-						{ `Event ${ index + 1 }` }
-					</button>
-				</li> ) }
-			</ul>
-			<button onClick={ addEvent }>Add Event</button>
-			<button disabled={ selectedEvent === 0 } onClick={ removeEvent }>Remove Event</button>
-		</div>
-		{ selectedEventEntry !== null && <div>
-			<ul>
-				{ selectedEventEntry.map( ( _frame, index: number ) => <li key={ index }>
-					<button
-						disabled={ selectedEventFrame === index }
-						onClick={ generateFrameSelector( index ) }
-					>
-						{ `Frame ${ index + 1 }` }
-					</button>
-				</li> ) }
-			</ul>
-			<button onClick={ addFrame }>Add Frame</button>
-			<button
-				disabled={ selectedEventEntry.getLength() < 2 }
-				onClick={ removeLatestFrame }
-			>
-				Remove Last Frame
-			</button>
-		</div> }
-		{ selectedEventFrameEntry && <div>
-			<label>Duration:
-				<input
-					type="number"
-					value={ selectedEventFrameEntry.getDuration() }
-					onChange={ generateFrameDurationUpdater }
-				/>
-			</label>
-			{ updatesList.length > 0 && <ul>
-				{ updatesList.map( ( update, index ) => <li key={ index }>
-					<UpdateInfo update={ update } />
-					<button onClick={ generateFrameUpdateRemover( update ) }>X</button>
-				</li> ) }
-			</ul> }
+		{ layerMode === OverworldLayerType.block && <div>
+			<h3>Events:</h3>
+			<div>
+				<ul>
+					<li>
+						<button disabled={ selectedEvent === 0 } onClick={ generateEventSelector( 0 ) }>
+							Start
+						</button>
+					</li>
+					{ eventsList.map( ( _event: OverworldEvent, index: number ) => <li key={ index }>
+						<button disabled={ selectedEvent === index + 1 } onClick={ generateEventSelector( index + 1 ) }>
+							{ `Event ${ index + 1 }` }
+						</button>
+					</li> ) }
+				</ul>
+				<button onClick={ addEvent }>Add Event</button>
+				<button disabled={ selectedEvent === 0 } onClick={ removeEvent }>Remove Event</button>
+			</div>
+			{ selectedEventEntry !== null && <div>
+				<ul>
+					{ selectedEventEntry.map( ( _frame, index: number ) => <li key={ index }>
+						<button
+							disabled={ selectedEventFrame === index }
+							onClick={ generateFrameSelector( index ) }
+						>
+							{ `Frame ${ index + 1 }` }
+						</button>
+					</li> ) }
+				</ul>
+				<button onClick={ addFrame }>Add Frame</button>
+				<button
+					disabled={ selectedEventEntry.getLength() < 2 }
+					onClick={ removeLatestFrame }
+				>
+					Remove Last Frame
+				</button>
+			</div> }
+			{ selectedEventFrameEntry && <div>
+				<label>Duration:
+					<input
+						type="number"
+						value={ selectedEventFrameEntry.getDuration() }
+						onChange={ generateFrameDurationUpdater }
+					/>
+				</label>
+				{ updatesList.length > 0 && <ul>
+					{ updatesList.map( ( update, index ) => <li key={ index }>
+						<UpdateInfo update={ update } />
+						<button onClick={ generateFrameUpdateRemover( update ) }>X</button>
+					</li> ) }
+				</ul> }
+			</div> }
 		</div> }
 	</div>;
 }

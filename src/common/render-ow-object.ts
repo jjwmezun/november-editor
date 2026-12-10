@@ -21,6 +21,9 @@ function createOWObjectRenderer(
 	graphics: GraphicsEntry,
 	selectedPalette: number,
 	isSelected: boolean,
+	objects: readonly MapObject[],
+	mapWidth: number,
+	mapHeight: number,
 ): OverworldObjectRenderer {
 	const program = createShaderProgram(
 		ctx,
@@ -121,8 +124,8 @@ function createOWObjectRenderer(
 
 	const instanceVbo = ctx.createBuffer();
 
-	let canvasWidth = ctx.canvas.width;
-	let canvasHeight = ctx.canvas.height;
+	let canvasWidth = mapWidth * 16;
+	let canvasHeight = mapHeight * 16;
 	let tiles: GraphicTile[] = [];
 
 	const updateModels = () => {
@@ -183,6 +186,23 @@ function createOWObjectRenderer(
 	} );
 	renderObject.addInstanceAttribute( `a_animation`, 1, ctx.FLOAT, false, 76, 72 );
 
+	const updateObjects = ( objects: readonly MapObject[] ) => {
+		program.use();
+		const typeFactory = getOverworldTypeFactory( type );
+		tiles = objects.reduce(
+			( acc: GraphicTile[], object: MapObject ) => {
+				// Ignore hidden tiles.
+				return ( object.hidden() )
+					? acc
+					: acc.concat( typeFactory[ object.type() ].generateTiles( object ) );
+			},
+			[],
+		);
+		updateModels();
+	};
+
+	updateObjects( objects );
+
 	return Object.freeze( {
 		render: () => {
 			program.use();
@@ -202,20 +222,7 @@ function createOWObjectRenderer(
 			canvasHeight = height * 16;
 			updateModels();
 		},
-		updateObjects: ( objects: readonly MapObject[] ) => {
-			program.use();
-			const typeFactory = getOverworldTypeFactory( type );
-			tiles = objects.reduce(
-				( acc: GraphicTile[], object: MapObject ) => {
-					// Ignore hidden tiles.
-					return ( object.hidden() )
-						? acc
-						: acc.concat( typeFactory[ object.type() ].generateTiles( object, acc ) );
-				},
-				[],
-			);
-			updateModels();
-		},
+		updateObjects,
 		updatePalette: ( palette: number ) => {
 			program.use();
 			program.setUniform1f( `u_palette_index`, palette );

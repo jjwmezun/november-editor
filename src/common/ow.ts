@@ -12,24 +12,11 @@ import {
 	OverworldEventUpdateChange,
 	OverworldEventUpdateRemove,
 	OverworldEventUpdateType,
-	OverworldLayer,
-	OverworldLayerData,
 	OverworldLayerType,
 	OverworldMap,
 	OverworldMapData,
 } from './types';
 import { createObject, getOverworldTypeFactory } from './objects';
-
-function convertLayerTypeToByte( type: OverworldLayerType ): number {
-	switch ( type ) {
-		case OverworldLayerType.block:
-			return 0;
-		case OverworldLayerType.sprite:
-			return 1;
-		default:
-			throw new Error( `Invalid layer type: ${ type }` );
-	}
-}
 
 function convertOverworldEventTypeToByte( type: OverworldEventUpdateType ): number {
 	switch ( type ) {
@@ -61,22 +48,13 @@ function createBlankOverworld(): Overworld {
 	return createOverworld( 1, [ createBlankOverworldMapData( 0 ) ], [] );
 }
 
-function createBlankOverworldLayerData( latestId: number, atts: object = {} ): OverworldLayerData {
-	return Object.freeze( {
-		id: latestId,
-		latestId: 0,
-		objects: [],
-		type: OverworldLayerType.block,
-		...atts,
-	} );
-}
-
 function createBlankOverworldMapData( index: number, atts: object = {} ): OverworldMapData {
 	return Object.freeze( {
+		blocks: [],
 		height: 20,
 		id: index,
 		latestId: 1,
-		layers: [ createBlankOverworldLayerData( 0 ) ],
+		sprites: [],
 		width: 20,
 		...atts,
 	} );
@@ -276,13 +254,13 @@ function createOverworldEvent( frames: OverworldEventFrame[] = [] ): OverworldEv
 
 function createEventUpdateAdd( object: MapObject ): OverworldEventUpdateAdd {
 	return Object.freeze( {
-		encode: ( layerType: OverworldLayerType ) => {
+		encode: () => {
 			// Init data list.
 			const data: ByteBlock[] = [];
 
 			// Encode object data just like encoding a static map layer’s objects.
 			data.push( { type: DataType.Uint16, value: object.type() } );
-			const typeFactory = getOverworldTypeFactory( layerType );
+			const typeFactory = getOverworldTypeFactory( OverworldLayerType.block );
 			const exportData = typeFactory[ object.type() ].exportData;
 			data.push( ...exportData.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
 
@@ -295,14 +273,14 @@ function createEventUpdateAdd( object: MapObject ): OverworldEventUpdateAdd {
 
 function createEventUpdateChange( objectId: number, changes: MapObjectArgs ): OverworldEventUpdateChange {
 	return Object.freeze( {
-		encode: ( layerType: OverworldLayerType, objectType: number ) => {
+		encode: ( objectType: number ) => {
 			// Init data list.
 			const data: ByteBlock[] = [];
 
 			// Write change count to data.
 			data.push( { type: DataType.Uint8, value: Object.keys( changes ).length } );
 
-			const typeFactory = getOverworldTypeFactory( layerType );
+			const typeFactory = getOverworldTypeFactory( OverworldLayerType.block );
 			const exportData = typeFactory[ objectType ].exportData;
 			for ( const key in changes ) {
 				for ( let i = 0; i < exportData.length; i++ ) {
@@ -345,33 +323,30 @@ function createEventUpdateRemove( objectId: number ): OverworldEventUpdateRemove
 
 function createFrame( duration: number = 8, updates: readonly OverworldEventUpdate[] = [] ): OverworldEventFrame {
 	return Object.freeze( {
-		addEventAdd: ( map: number, layer: number, object: MapObject ) => {
+		addEventAdd: ( map: number, object: MapObject ) => {
 			const update = createEventUpdate(
 				object.id(),
 				map,
-				layer,
 				OverworldEventUpdateType.add,
 				createEventUpdateAdd( object ),
 			);
 			const newUpdates = [ ...updates, update ];
 			return createFrame( duration, newUpdates );
 		},
-		addEventChange: ( map: number, layer: number, objectId: number, changes: MapObjectArgs ) => {
+		addEventChange: ( map: number, objectId: number, changes: MapObjectArgs ) => {
 			const update = createEventUpdate(
 				objectId,
 				map,
-				layer,
 				OverworldEventUpdateType.change,
 				createEventUpdateChange( objectId, changes ),
 			);
 			const newUpdates = [ ...updates, update ];
 			return createFrame( duration, newUpdates );
 		},
-		addEventRemove: ( map: number, layer: number, objectId: number ) => {
+		addEventRemove: ( map: number, objectId: number ) => {
 			const update = createEventUpdate(
 				objectId,
 				map,
-				layer,
 				OverworldEventUpdateType.remove,
 				createEventUpdateRemove( objectId ),
 			);
@@ -397,23 +372,21 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 		},
 		getDuration: () => duration,
 		getUpdates: () => updates,
-		getUpdateById: ( objectId: number, mapId: number, layerId: number ) => {
+		getUpdateById: ( objectId: number, mapId: number ) => {
 			for ( const update of updates ) {
 				if (
 					update.getObjectId() === objectId
 					&& update.getMap() === mapId
-					&& update.getLayer() === layerId
 				) {
 					return update;
 				}
 			}
 			return null;
 		},
-		removeUpdate: ( mapId: number, layerId: number, objectId: number ) => {
+		removeUpdate: ( mapId: number, objectId: number ) => {
 			const newUpdates = updates.filter( update => ! (
 				update.getObjectId() === objectId
 				&& update.getMap() === mapId
-				&& update.getLayer() === layerId
 			) );
 			return createFrame( duration, newUpdates );
 		},
@@ -422,7 +395,7 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 			updates: updates.map( update => update.toJSON() ),
 		} ),
 		updateDuration: ( newDuration: number ) => createFrame( newDuration, updates ),
-		updateEvent: function( objectId: number, mapId: number, layerId: number, changes: object ) {
+		updateEvent: function( objectId: number, mapId: number, changes: object ) {
 			for ( let i = 0; i < updates.length; i++ ) {
 				const update = updates[ i ];
 
@@ -430,7 +403,6 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 				if (
 					update.getObjectId() !== objectId
 					|| update.getMap() !== mapId
-					|| update.getLayer() !== layerId
 				) {
 					continue;
 				}
@@ -441,7 +413,6 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 						const newUpdate = createEventUpdate(
 							objectId,
 							update.getMap(),
-							update.getLayer(),
 							OverworldEventUpdateType.add,
 							createEventUpdateAdd( origUpdate.getObject().update( changes ) ),
 						);
@@ -469,7 +440,6 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 						const newUpdate = createEventUpdate(
 							objectId,
 							update.getMap(),
-							update.getLayer(),
 							OverworldEventUpdateType.change,
 							createEventUpdateChange(
 								objectId,
@@ -496,7 +466,6 @@ function createFrame( duration: number = 8, updates: readonly OverworldEventUpda
 function createEventUpdate(
 	objectId: number,
 	map: number,
-	layer: number,
 	type: OverworldEventUpdateType,
 	update: OverworldEventUpdateAdd | OverworldEventUpdateChange | OverworldEventUpdateRemove,
 ): OverworldEventUpdate {
@@ -511,9 +480,6 @@ function createEventUpdate(
 			// Write map ID to data list.
 			data.push( { type: DataType.Uint8, value: map } );
 
-			// Write layer ID to data list.
-			data.push( { type: DataType.Uint8, value: layer } );
-
 			// Write update type to data list.
 			data.push( { type: DataType.Uint8, value: convertOverworldEventTypeToByte( type ) } );
 
@@ -525,72 +491,61 @@ function createEventUpdate(
 			let encoded = false;
 			for ( let i = 0; i < maps.length; ++i ) {
 				if ( maps[ i ].getId() === map ) {
-					const layers = maps[ i ].getLayersList();
-					for ( let j = 0; j < layers.length; ++j ) {
-						if ( layers[ j ].getId() === layer ) {
-							const layerType = layers[ j ].getType();
+					switch ( type ) {
+						case `add`:
+							data.push( ...( update as OverworldEventUpdateAdd ).encode() );
+							encoded = true;
+						break;
+						case `change`: {
+							let object : MapObject | null = null;
 
-							switch ( type ) {
-								case `add`:
-									data.push( ...( update as OverworldEventUpdateAdd ).encode( layerType ) );
-									encoded = true;
-								break;
-								case `change`: {
-									let object : MapObject | null = null;
+							// Start by searching thru all static map layer objects
+							// till we find one that matches the ID.
+							const objects = maps[ i ].getBlocks();
+							for ( let k = 0; k < objects.length; ++k ) {
+								if ( objects[ k ].id() === objectId ) {
+									object = objects[ k ];
+									break;
+								}
+							}
 
-									// Start by searching thru all static map layer objects
-									// till we find one that matches the ID.
-									const objects = layers[ j ].getObjectsList();
-									for ( let k = 0; k < objects.length; ++k ) {
-										if ( objects[ k ].id() === objectId ) {
-											object = objects[ k ];
-											break;
-										}
-									}
-
-									// If we haven’t found the object yet
-									// next search thru all add event updates.
-									if ( object === null ) {
-										for ( let e = 0; e < events.length; ++e ) {
-											const frames = events[ e ].getFrames();
-											for ( let f = 0; f < frames.length; ++f ) {
-												const updates = frames[ f ].getUpdates();
-												for ( let u = 0; u < updates.length; ++u ) {
-													if (
-														updates[ u ].getType() === `add`
-														&& updates[ u ].getMap() === maps[ i ].getId()
-														&& updates[ u ].getLayer() === layers[ j ].getId()
-														&& updates[ u ].getObjectId() === objectId
-													) {
-														// eslint-disable-next-line max-len
-														object = ( updates[ u ].getUpdate() as OverworldEventUpdateAdd ).getObject();
-														break;
-													}
-												}
+							// If we haven’t found the object yet
+							// next search thru all add event updates.
+							if ( object === null ) {
+								for ( let e = 0; e < events.length; ++e ) {
+									const frames = events[ e ].getFrames();
+									for ( let f = 0; f < frames.length; ++f ) {
+										const updates = frames[ f ].getUpdates();
+										for ( let u = 0; u < updates.length; ++u ) {
+											if (
+												updates[ u ].getType() === `add`
+												&& updates[ u ].getMap() === maps[ i ].getId()
+												&& updates[ u ].getObjectId() === objectId
+											) {
+												// eslint-disable-next-line max-len
+												object = ( updates[ u ].getUpdate() as OverworldEventUpdateAdd ).getObject();
+												break;
 											}
 										}
 									}
-
-									if ( object === null ) {
-										// eslint-disable-next-line max-len
-										throw new Error( `Failed to find object with ID: ${ objectId } when exporting change event update` );
-									}
-
-									// eslint-disable-next-line max-len
-									data.push( ...( update as OverworldEventUpdateChange ).encode( layerType, object.type() ) );
-									encoded = true;
 								}
-								break;
-								case `remove`:
-									data.push( ...( update as OverworldEventUpdateRemove ).encode() );
-									encoded = true;
-								break;
 							}
 
-							break;
+							if ( object === null ) {
+								// eslint-disable-next-line max-len
+								throw new Error( `Failed to find object with ID: ${ objectId } when exporting change event update` );
+							}
+
+							// eslint-disable-next-line max-len
+							data.push( ...( update as OverworldEventUpdateChange ).encode( object.type() ) );
+							encoded = true;
 						}
+						break;
+						case `remove`:
+							data.push( ...( update as OverworldEventUpdateRemove ).encode() );
+							encoded = true;
+						break;
 					}
-					break;
 				}
 			}
 
@@ -601,13 +556,11 @@ function createEventUpdate(
 			return data;
 		},
 		getObjectId: () => objectId,
-		getLayer: () => layer,
 		getMap: () => map,
 		getType: () => type,
 		getUpdate: () => update,
 		toJSON: () => ( {
 			map,
-			layer,
 			type,
 			update: update.toJSON(),
 		} ),
@@ -628,37 +581,24 @@ function createOverworldFromJSON( data: object ): Overworld {
 		if ( ! ( `height` in mapData )
 			|| ! ( `id` in mapData )
 			|| ! ( `latestId` in mapData )
-			|| ! ( `layers` in mapData )
 			|| ! ( `width` in mapData )
-			|| ! Array.isArray( mapData[ `layers` ] )
+			|| ! ( `blocks` in mapData )
+			|| ! Array.isArray( mapData[ `blocks` ] )
+			|| ! ( `sprites` in mapData )
+			|| ! Array.isArray( mapData[ `sprites` ] )
 			|| typeof mapData[ `height` ] !== `number`
-			|| typeof mapData[ `width` ] !== `number` ) {
+			|| typeof mapData[ `width` ] !== `number`
+			|| typeof mapData[ `id` ] !== `number`
+			|| typeof mapData[ `latestId` ] !== `number`
+		) {
 			throw new Error( `Invalid overworld map data` );
 		}
-		const layersData: object[] = mapData[ `layers` ];
-		const layers: OverworldLayerData[] = layersData.map( layerData => {
-			if ( ! ( `id` in layerData )
-				|| ! ( `latestId` in layerData )
-				|| ! ( `objects` in layerData )
-				|| ! ( `type` in layerData )
-				|| ! Array.isArray( layerData[ `objects` ] )
-				|| typeof layerData[ `type` ] !== `string` ) {
-				throw new Error( `Invalid overworld layer data` );
-			}
-			const objectsData: object[] = layerData[ `objects` ];
-			const objects: MapObject[] = objectsData.map( objData => createObject( objData ) );
-			return Object.freeze( {
-				id: layerData[ `id` ] as number,
-				latestId: layerData[ `latestId` ] as number,
-				objects,
-				type: layerData[ `type` ] as OverworldLayerType,
-			} );
-		} );
 		return Object.freeze( {
+			blocks: mapData[ `blocks` ].map( objData => createObject( objData ) ),
 			height: mapData[ `height` ] as number,
 			id: mapData[ `id` ] as number,
 			latestId: mapData[ `latestId` ] as number,
-			layers,
+			sprites: mapData[ `sprites` ].map( objData => createObject( objData ) ),
 			width: mapData[ `width` ] as number,
 		} );
 	} );
@@ -692,11 +632,9 @@ function createOverworldFromJSON( data: object ): Overworld {
 					typeof updateData !== `object` ||
 					updateData === null ||
 					! ( `map` in updateData ) ||
-					! ( `layer` in updateData ) ||
 					! ( `type` in updateData ) ||
 					! ( `update` in updateData ) ||
 					typeof updateData[ `map` ] !== `number` ||
-					typeof updateData[ `layer` ] !== `number` ||
 					typeof updateData[ `type` ] !== `string` ||
 					typeof updateData[ `update` ] !== `object` ||
 					updateData[ `update` ] === null
@@ -704,7 +642,6 @@ function createOverworldFromJSON( data: object ): Overworld {
 					throw new Error( `Invalid overworld event update data` );
 				}
 
-				const layer = updateData[ `layer` ] as number;
 				const map = updateData[ `map` ] as number;
 				const type = updateData[ `type` ] as OverworldEventUpdateType;
 				let objectId : number = 0;
@@ -758,7 +695,7 @@ function createOverworldFromJSON( data: object ): Overworld {
 					break;
 				}
 
-				return createEventUpdate( objectId, map, layer, type, update );
+				return createEventUpdate( objectId, map, type, update );
 			} );
 
 			return createFrame( duration, updates );
@@ -770,146 +707,60 @@ function createOverworldFromJSON( data: object ): Overworld {
 	return createOverworld( data[ `latestId` ] as number, maps, events );
 }
 
-function createOverworldLayer(
-	updateLayer: ( index: number, layer: OverworldLayerData ) => Overworld,
-	layerIndex: number,
-	layer: OverworldLayerData,
-): OverworldLayer {
-	const { id, latestId, objects, type } = layer;
-	return Object.freeze( {
-		addObject: ( object: MapObject ) => updateLayer(
-			layerIndex,
-			{
-				...layer,
-				latestId: latestId + 1,
-				objects: [ ...objects, object ],
-			},
-		),
-		getId: () => id,
-		getLatestId: () => latestId,
-		getObject: ( index: number ): MapObject => {
-			if ( index < 0 || index >= objects.length ) {
-				throw new Error( `Object index out of bounds: ${ index }` );
-			}
-			return objects[ index ];
-		},
-		getObjectsList: () => objects,
-		getType: () => type,
-		encode: () => {
-			// Init data list.
-			const dataList: ByteBlock[] = [];
+const encodeObjectsList = ( data: ByteBlock[], objects: readonly MapObject[], layerType: OverworldLayerType ) => {
+	const typeFactory = getOverworldTypeFactory( layerType );
 
-			// Add ID to data list.
-			dataList.push( { type: DataType.Uint8, value: id } );
-
-			const typeFactory = getOverworldTypeFactory( layer.type );
-
-			// Add layer options.
-			dataList.push( { type: DataType.Uint8, value: convertLayerTypeToByte( layer.type ) } );
-
-			// For each object, add 2 bytes for type, then add bytes for each object data type
-			// & add each datum to data list.
-			layer.objects.forEach( object => {
-				dataList.push( { type: DataType.Uint16, value: object.type() } );
-				const data = typeFactory[ object.type() ].exportData;
-				dataList.push( ...data.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
-			} );
-
-			// Add terminator for layer.
-			dataList.push( { type: DataType.Uint16, value: 0xFFFF } );
-
-			return dataList;
-		},
-		removeObject: ( id: number ) => {
-			const newObjects = [ ...objects ];
-			const objectIndex = newObjects.findIndex( obj => obj.id() === id );
-			if ( objectIndex === -1 ) {
-				throw new Error( `Object with id ${ id } not found.` );
-			}
-			newObjects.splice( objectIndex, 1 );
-			const newLayer = {
-				...layer,
-				objects: newObjects,
-			};
-			return updateLayer(
-				layerIndex,
-				newLayer,
-			);
-		},
-		toJSON: () => ( {
-			id,
-			latestId,
-			objects: objects.map( obj => obj.toJSON() ),
-			type: OverworldLayerType[ type ],
-		} ),
-		updateLatestId: () => {
-			return updateLayer(
-				layerIndex,
-				{
-					...layer,
-					latestId: latestId + 1,
-				},
-			);
-		},
-		updateObject: ( id: number, changes: MapObjectArgs ) => {
-			const newObjects = [ ...objects ];
-			const objectIndex = newObjects.findIndex( obj => obj.id() === id );
-			if ( objectIndex === -1 ) {
-				throw new Error( `Object with id ${ id } not found.` );
-			}
-			newObjects[ objectIndex ] = createObject( { ...newObjects[ objectIndex ].toJSON(), ...changes } );
-			const newLayer = {
-				...layer,
-				objects: newObjects,
-			};
-			return updateLayer(
-				layerIndex,
-				newLayer,
-			);
-		},
+	// For each object, add 2 bytes for type, then add bytes for each object data type
+	// & add each datum to data list.
+	objects.forEach( object => {
+		data.push( { type: DataType.Uint16, value: object.type() } );
+		const dataSpec = typeFactory[ object.type() ].exportData;
+		data.push( ...dataSpec.map( ( { type, key } ) => ( { type, value: object.getProp( key ) } ) ) );
 	} );
-}
+
+	// Add terminator for layer.
+	data.push( { type: DataType.Uint16, value: 0xFFFF } );
+};
 
 function createOverworldMap(
 	data: OverworldMapData,
 	mapIndex: number,
 	updateMap: ( index: number, map: OverworldMapData ) => Overworld,
 ): OverworldMap {
-	const { height, id, latestId, layers, width } = data;
+	const { blocks, height, id, latestId, sprites, width } = data;
 	const updateThisMap = ( atts: object = {} ) => updateMap(
 		mapIndex,
 		{
+			blocks,
 			height,
 			id,
 			latestId,
-			layers,
+			sprites,
 			width,
 			...atts,
 		},
 	);
-	const updateLayer = ( index: number, layer: OverworldLayerData ): Overworld => {
-		const newLayers = [ ...layers ];
-		newLayers[ index ] = layer;
-		return updateThisMap( { layers: newLayers } );
-	};
-	const layers_ = layers.map( ( layer, index ) => createOverworldLayer(
-		updateLayer,
-		index,
-		layer,
-	) );
 	return Object.freeze( {
-		addLayer: ( type: OverworldLayerType ) => updateThisMap( {
+		addBlock: ( object: MapObject ) => updateThisMap( {
+			blocks: [
+				...blocks,
+				object,
+			],
 			latestId: latestId + 1,
-			layers: [
-				...layers,
-				createBlankOverworldLayerData( latestId, { type } ),
+		} ),
+		addSprite: ( object: MapObject ) => updateThisMap( {
+			sprites: [
+				...sprites,
+				object,
 			],
 		} ),
+		getBlocks: () => blocks,
 		getHeightBlocks: () => height,
 		getHeightPixels: () => height * 16,
 		getHeightTiles: () => height * 2,
 		getId: () => id,
-		getLayersList: () => layers_,
+		getLatestId: () => latestId,
+		getSprites: () => sprites,
 		getWidthBlocks: () => width,
 		getWidthPixels: () => width * 16,
 		getWidthTiles: () => width * 2,
@@ -919,61 +770,105 @@ function createOverworldMap(
 
 			// Write ID, width, & height to data list.
 			data.push( { type: DataType.Uint8, value: id } );
-			data.push( { type: DataType.Uint8, value: width } );
-			data.push( { type: DataType.Uint8, value: height } );
+			data.push( { type: DataType.Uint16, value: width } );
+			data.push( { type: DataType.Uint16, value: height } );
 
-			// Write layers count to data list.
-			data.push( { type: DataType.Uint8, value: layers_.length } );
-
-			// Write each layer to data list.
-			layers_.forEach( layer => {
-				data.push( ...layer.encode() );
-			} );
+			encodeObjectsList( data, blocks, OverworldLayerType.block );
+			encodeObjectsList( data, sprites, OverworldLayerType.sprite );
 
 			return data;
 		},
-		moveLayerDown: ( index: number ) => {
-			if ( index >= layers.length - 1 ) {
-				throw new Error( `Cannot move layer down: index out of bounds.` );
+		removeBlock: ( id: number ) => {
+			const newBlocks = [ ...blocks ];
+			const objectIndex = newBlocks.findIndex( obj => obj.id() === id );
+			if ( objectIndex === -1 ) {
+				throw new Error( `Object with id ${ id } not found.` );
 			}
-			const newLayers = [ ...layers ];
-			[ newLayers[ index ], newLayers[ index + 1 ] ] = [
-				newLayers[ index + 1 ],
-				newLayers[ index ],
-			];
-			return updateThisMap( { layers: newLayers } );
+			newBlocks.splice( objectIndex, 1 );
+			return updateThisMap( { blocks: newBlocks } );
 		},
-		moveLayerUp: ( index: number ) => {
-			if ( index <= 0 ) {
-				throw new Error( `Cannot move layer up: index out of bounds.` );
-			}
-			const newLayers = [ ...layers ];
-			[ newLayers[ index ], newLayers[ index - 1 ] ] = [
-				newLayers[ index - 1 ],
-				newLayers[ index ],
-			];
-			return updateThisMap( { layers: newLayers } );
-		},
-		removeLayer: ( index: number ) => {
-			if ( layers.length <= 1 ) {
-				throw new Error( `Cannot remove the last layer.` );
-			}
-			const newLayers = [ ...layers ];
-			newLayers.splice( index, 1 );
-			return updateThisMap( { layers: newLayers } );
+		removeSprite: ( id: number ) => {
+			const newSprites = [ ...sprites ];
+			newSprites.splice( id, 1 );
+			return updateThisMap( { sprites: newSprites } );
 		},
 		toJSON: () => ( {
+			blocks: blocks.map( block => block.toJSON() ),
 			height,
 			id,
 			latestId,
-			layers: layers_.map( layer => layer.toJSON() ),
 			width,
+			sprites: sprites.map( sprite => sprite.toJSON() ),
 		} ),
+		updateBlock: ( id: number, object: MapObjectArgs ) => {
+			const newBlocks = [ ...blocks ];
+			const objectIndex = newBlocks.findIndex( obj => obj.id() === id );
+			if ( objectIndex === -1 ) {
+				throw new Error( `Object with id ${ id } not found.` );
+			}
+			newBlocks[ objectIndex ] = createObject( { ...newBlocks[ objectIndex ].toJSON(), ...object } );
+			return updateThisMap(
+				{
+					blocks: newBlocks,
+				},
+			);
+		},
+		updateSprite: ( id: number, object: MapObjectArgs ) => {
+			const newSprites = [ ...sprites ];
+			newSprites[ id ] = createObject( { ...newSprites[ id ].toJSON(), ...object } );
+			return updateThisMap(
+				{
+					sprites: newSprites,
+				},
+			);
+		},
 		updateHeight: ( newHeight: number ) => updateThisMap( { height: newHeight } ),
-		updateLayer,
 		updateWidth: ( newWidth: number ) => updateThisMap( { width: newWidth } ),
 	} );
 }
+
+const loadObjectData = ( data: Uint8Array, layerType: OverworldLayerType, i: number )
+: { objects: object[], i: number } => {
+	const objects : object[] = [];
+	const typeFactory = getOverworldTypeFactory( layerType );
+
+	// eslint-disable-next-line no-constant-condition
+	while ( true ) {
+		const objectType = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+		if ( objectType === 0xFFFF ) {
+			break;
+		}
+		const objData: Record<string, unknown> = { type: objectType };
+		const exportData = typeFactory[ objectType ].exportData;
+		for ( let d = 0; d < exportData.length; d++ ) {
+			const { type, key } = exportData[ d ];
+			switch ( type ) {
+				case DataType.Uint8:
+					objData[ key ] = data[ i++ ];
+				break;
+				case DataType.Uint16:
+					objData[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+				break;
+				case DataType.Int8:
+					objData[ key ] = ( data[ i++ ] << 24 ) >> 24;
+				break;
+				case DataType.Int16:
+					objData[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
+				break;
+				default:
+					throw new Error( `Unsupported data type: ${ type }` );
+				break;
+			}
+		}
+
+		objects.push( objData );
+	}
+
+	return {
+		objects,
+		i,
+	};
+};
 
 function loadOverworldFromData( data: Uint8Array ): Overworld {
 	const content: Record<string, unknown> = { maps: [] };
@@ -994,72 +889,29 @@ function loadOverworldFromData( data: Uint8Array ): Overworld {
 			content.latestId = mapData.id + 1;
 		}
 
-		mapData.width = data[ i++ ];
-		mapData.height = data[ i++ ];
-		const layerCount = data[ i++ ];
+		mapData.width = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+		mapData.height = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+
 		mapData.latestId = 0;
-		mapData.layers = [];
-		for ( let l = 0; l < layerCount; l++ ) {
-			const layerData: Record<string, unknown> = {};
-			layerData.id = data[ i++ ];
 
-			// Make sure the map’s latest ID is bigger than all layers’ IDs
-			// so we don’t get ID conflicts when making new layers.
+		const blockData = loadObjectData( data, OverworldLayerType.block, i );
+		i = blockData.i;
+		mapData.blocks = blockData.objects;
+
+		blockData.objects.forEach( ( block: object ) => {
+			// Make sure the layer’s latest ID is always bigger than all objects’ IDs
+			// so we don’t get ID conflicts when making new objects.
 			// @ts-expect-error – Dynamic object.
-			if ( layerData.id >= mapData.latestId ) {
+			if ( `id` in block && block.id >= mapData.latestId ) {
 				// @ts-expect-error – Dynamic object.
-				mapData.latestId = layerData.id + 1;
+				mapData.latestId = block.id + 1;
 			}
+		} );
 
-			layerData.latestId = 0;
+		const spriteData = loadObjectData( data, OverworldLayerType.sprite, i );
+		i = spriteData.i;
+		mapData.sprites = spriteData.objects;
 
-			const layerTypeByte = data[ i++ ];
-			layerData.type = layerTypeByte === 0 ? OverworldLayerType.block : OverworldLayerType.sprite;
-			layerData.objects = [] as object[];
-			const typeFactory = getOverworldTypeFactory( layerData.type as OverworldLayerType );
-
-			// eslint-disable-next-line no-constant-condition
-			while ( true ) {
-				const objectType = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
-				if ( objectType === 0xFFFF ) {
-					break;
-				}
-				const objData: Record<string, unknown> = { type: objectType };
-				const exportData = typeFactory[ objectType ].exportData;
-				for ( let d = 0; d < exportData.length; d++ ) {
-					const { type, key } = exportData[ d ];
-					switch ( type ) {
-						case DataType.Uint8:
-							objData[ key ] = data[ i++ ];
-						break;
-						case DataType.Uint16:
-							objData[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
-						break;
-						case DataType.Int8:
-							objData[ key ] = ( data[ i++ ] << 24 ) >> 24;
-						break;
-						case DataType.Int16:
-							objData[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
-						break;
-						default:
-							throw new Error( `Unsupported data type: ${ type }` );
-						break;
-					}
-				}
-
-				// Make sure the layer’s latest ID is always bigger than all objects’ IDs
-				// so we don’t get ID conflicts when making new objects.
-				// @ts-expect-error – Dynamic object.
-				if ( `id` in objData && objData.id >= layerData.latestId ) {
-					// @ts-expect-error – Dynamic object.
-					layerData.latestId = objData.id + 1;
-				}
-
-				( layerData.objects as object[] ).push( objData );
-			}
-
-			( mapData.layers as object[] ).push( layerData );
-		}
 		( content.maps as object[] ).push( mapData );
 	}
 
@@ -1081,7 +933,6 @@ function loadOverworldFromData( data: Uint8Array ): Overworld {
 				const objectId = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
 				const updateData : Record<string, unknown> = {
 					map: data[ i++ ],
-					layer: data[ i++ ],
 					type: convertByteToOverworldEventType( data[ i++ ] ),
 					update: {
 						id: objectId,
@@ -1097,138 +948,127 @@ function loadOverworldFromData( data: Uint8Array ): Overworld {
 					if ( maps[ m ].id !== updateData.map ) {
 						continue;
 					}
-					const layers = maps[ m ].layers as Record<string, unknown>[];
-					for ( let l = 0; l < layers.length; l++ ) {
-						// Skip if not the right layer.
-						if ( layers[ l ].id !== updateData.layer ) {
-							continue;
-						}
 
-						// Once we have the correct layer for this event, we need to save its type
-						// for use in gathering object data.
-						const layerType = layers[ l ].type as OverworldLayerType;
-						const typeFactory = getOverworldTypeFactory( layerType );
-						switch ( updateData.type ) {
-							case ( `add` ): {
-								// Make sure the layer’s latest ID is always bigger than all objects’ IDs
-								// so we don’t get ID conflicts when making new objects.
-								// @ts-expect-error – Dynamic object.
-								if ( objectId >= layers[ l ].latestId ) {
-									layers[ l ].latestId = objectId + 1;
-								}
+					const typeFactory = getOverworldTypeFactory( OverworldLayerType.block );
+					switch ( updateData.type ) {
+						case ( `add` ): {
+							// Make sure the layer’s latest ID is always bigger than all objects’ IDs
+							// so we don’t get ID conflicts when making new objects.
+							// @ts-expect-error – Dynamic object.
+							if ( objectId >= maps[ m ].latestId ) {
+								maps[ m ].latestId = objectId + 1;
+							}
 
-								const objectType = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+							const objectType = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
 
-								// @ts-expect-error – Dynamic object.
-								updateData.update.type = objectType;
+							// @ts-expect-error – Dynamic object.
+							updateData.update.type = objectType;
 
-								// Gather object data just like in layers.
-								const exportData = typeFactory[ objectType ].exportData;
-								for ( let d = 0; d < exportData.length; d++ ) {
-									const { type, key } = exportData[ d ];
-									switch ( type ) {
-										case DataType.Uint8:
-											// @ts-expect-error – Dynamic object.
-											updateData.update[ key ] = data[ i++ ];
-										break;
-										case DataType.Uint16:
-											// @ts-expect-error – Dynamic object.
-											updateData.update[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
-										break;
-										case DataType.Int8:
-											// @ts-expect-error – Dynamic object.
-											updateData.update[ key ] = ( data[ i++ ] << 24 ) >> 24;
-										break;
-										case DataType.Int16:
-											// @ts-expect-error – Dynamic object.
-											// eslint-disable-next-line
-											updateData.update[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
-										break;
-										default:
-											throw new Error( `Unsupported data type: ${ type }` );
-										break;
-									}
+							// Gather object data just like in layers.
+							const exportData = typeFactory[ objectType ].exportData;
+							for ( let d = 0; d < exportData.length; d++ ) {
+								const { type, key } = exportData[ d ];
+								switch ( type ) {
+									case DataType.Uint8:
+										// @ts-expect-error – Dynamic object.
+										updateData.update[ key ] = data[ i++ ];
+									break;
+									case DataType.Uint16:
+										// @ts-expect-error – Dynamic object.
+										updateData.update[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+									break;
+									case DataType.Int8:
+										// @ts-expect-error – Dynamic object.
+										updateData.update[ key ] = ( data[ i++ ] << 24 ) >> 24;
+									break;
+									case DataType.Int16:
+										// @ts-expect-error – Dynamic object.
+										// eslint-disable-next-line
+										updateData.update[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
+									break;
+									default:
+										throw new Error( `Unsupported data type: ${ type }` );
+									break;
 								}
 							}
-							break;
-							case ( `change` ): {
-								// @ts-expect-error – Dynamic object.
-								updateData.update.changes = {} as Record<string, unknown>;
-								let object : Record<string, unknown> | null = null;
+						}
+						break;
+						case ( `change` ): {
+							// @ts-expect-error – Dynamic object.
+							updateData.update.changes = {} as Record<string, unknown>;
+							let object : Record<string, unknown> | null = null;
 
-								// 1st try looping thru all static map layer objects to find the change object.
-								const objects = layers[ l ].objects as Record<string, unknown>[];
-								for ( let o = 0; o < objects.length; o++ ) {
-									if ( objects[ o ].id === objectId ) {
-										object = objects[ o ];
-										break;
-									}
+							// 1st try looping thru all static map layer objects to find the change object.
+							const objects = maps[ m ].blocks as Record<string, unknown>[];
+							for ( let o = 0; o < objects.length; o++ ) {
+								if ( objects[ o ].id === objectId ) {
+									object = objects[ o ];
+									break;
 								}
+							}
 
-								// If we still haven’t found the right object, loop thru event objects
-								// to see if the change object is an add event object.
-								if ( object === null ) {
-									const frames = eventData.frames as Record<string, unknown>[];
-									for ( let f = 0; f < frames.length; ++f ) {
-										const updates = frames[ f ].updates as Record<string, unknown>[];
-										for ( let u = 0; u < updates.length; ++u ) {
-											const update = updates[ u ];
-											const updateData = update.update as Record<string, unknown>;
-											if (
-												update.type === `add`
-												&& update.map === maps[ m ].id
-												&& update.layer === layers[ l ].id
-												&& updateData.id === objectId
-											) {
-												object = update.update as Record<string, unknown>;
-												break;
-											}
+							// If we still haven’t found the right object, loop thru event objects
+							// to see if the change object is an add event object.
+							if ( object === null ) {
+								const frames = eventData.frames as Record<string, unknown>[];
+								for ( let f = 0; f < frames.length; ++f ) {
+									const updates = frames[ f ].updates as Record<string, unknown>[];
+									for ( let u = 0; u < updates.length; ++u ) {
+										const update = updates[ u ];
+										const updateData = update.update as Record<string, unknown>;
+										if (
+											update.type === `add`
+											&& update.map === maps[ m ].id
+											&& updateData.id === objectId
+										) {
+											object = update.update as Record<string, unknown>;
+											break;
 										}
 									}
 								}
+							}
 
-								// If we still haven’t found the object by now, there must be an error.
-								if ( object === null ) {
-									// eslint-disable-next-line max-len
-									throw new Error( `Couldn’t find object with ID: ${ objectId } for change event import.` );
-								}
+							// If we still haven’t found the object by now, there must be an error.
+							if ( object === null ) {
+								// eslint-disable-next-line max-len
+								throw new Error( `Couldn’t find object with ID: ${ objectId } for change event import.` );
+							}
 
-								const changeCount = data[ i++ ];
-								const exportData = typeFactory[ object.type as number ].exportData;
+							const changeCount = data[ i++ ];
+							const exportData = typeFactory[ object.type as number ].exportData;
 
-								// Now that we’ve confirmed that we have an object,
-								// pull in the changed data like with static layer objects,
-								// using the saved change indices to pull in specific change values.
-								for ( let c = 0; c < changeCount; c++ ) {
-									const changeIndex = data[ i++ ];
-									const { type, key } = exportData[ changeIndex ];
-									switch ( type ) {
-										case DataType.Uint8:
-											// @ts-expect-error – Dynamic object.
-											updateData.update.changes[ key ] = data[ i++ ];
-										break;
-										case DataType.Uint16:
-											// @ts-expect-error – Dynamic object.
-											// eslint-disable-next-line
-											updateData.update.changes[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
-										break;
-										case DataType.Int8:
-											// @ts-expect-error – Dynamic object.
-											updateData.update.changes[ key ] = ( data[ i++ ] << 24 ) >> 24;
-										break;
-										case DataType.Int16:
-											// @ts-expect-error – Dynamic object.
-											// eslint-disable-next-line
-											updateData.update.changes[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
-										break;
-										default:
-											throw new Error( `Unsupported data type: ${ type }` );
-										break;
-									}
+							// Now that we’ve confirmed that we have an object,
+							// pull in the changed data like with static layer objects,
+							// using the saved change indices to pull in specific change values.
+							for ( let c = 0; c < changeCount; c++ ) {
+								const changeIndex = data[ i++ ];
+								const { type, key } = exportData[ changeIndex ];
+								switch ( type ) {
+									case DataType.Uint8:
+										// @ts-expect-error – Dynamic object.
+										updateData.update.changes[ key ] = data[ i++ ];
+									break;
+									case DataType.Uint16:
+										// @ts-expect-error – Dynamic object.
+										// eslint-disable-next-line
+										updateData.update.changes[ key ] = ( ( data[ i++ ] << 8 ) | data[ i++ ] ) >>> 0;
+									break;
+									case DataType.Int8:
+										// @ts-expect-error – Dynamic object.
+										updateData.update.changes[ key ] = ( data[ i++ ] << 24 ) >> 24;
+									break;
+									case DataType.Int16:
+										// @ts-expect-error – Dynamic object.
+										// eslint-disable-next-line
+										updateData.update.changes[ key ] = ( ( ( data[ i++ ] << 8 ) | data[ i++ ] ) << 16 ) >> 16;
+									break;
+									default:
+										throw new Error( `Unsupported data type: ${ type }` );
+									break;
 								}
 							}
-							break;
 						}
+						break;
 					}
 				}
 

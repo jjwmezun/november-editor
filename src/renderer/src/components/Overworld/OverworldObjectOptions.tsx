@@ -9,16 +9,16 @@ import {
 	OverworldEventFrame,
 	OverworldEventUpdateChange,
 	OverworldEventUpdateAdd,
-	OverworldLayer,
+	OverworldLayerType,
 	OverworldMap,
 } from '../../../../common/types';
 
 interface OverworldObjectOptionsProps {
+	layerMode: OverworldLayerType;
 	removeObject: () => void;
 	selectedEventEntry: OverworldEvent | null;
 	selectedEventFrameEntry: OverworldEventFrame | null;
 	selectedFrame: number;
-	selectedLayer: OverworldLayer;
 	selectedMap: OverworldMap;
 	selectedObjectIndex: number;
 	setSelectedObject: ( object: number | null ) => void;
@@ -30,12 +30,12 @@ interface OverworldObjectOptionsProps {
 
 const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 	const {
+		layerMode,
 		removeObject,
 		selectedEventEntry,
 		selectedEventFrameEntry,
 		selectedFrame,
 		selectedObjectIndex,
-		selectedLayer,
 		selectedMap,
 		setSelectedObject,
 		typesFactory,
@@ -49,8 +49,12 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 		: selectedEventEntry.getFrames();
 
 	const selectedObject = ( (): MapObject | null => {
+		if ( layerMode === OverworldLayerType.sprite ) {
+			return selectedMap.getSprites()[ selectedObjectIndex ];
+		}
+
 		// Search global objects to see if any are selected.
-		const objectList = selectedLayer.getObjectsList();
+		const objectList = selectedMap.getBlocks();
 		for ( let i = 0; i < objectList.length; ++i ) {
 			const object = objectList[ i ];
 			if ( object.id() === selectedObjectIndex ) {
@@ -69,7 +73,6 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 						const object = updateValue.getObject();
 						if (
 							update.getMap() === selectedMap.getId()
-							&& update.getLayer() === selectedLayer.getId()
 							&& object.id() === selectedObjectIndex
 						) {
 							return object;
@@ -88,7 +91,7 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 		}
 
 		// If not in an event, remove as usual.
-		if ( selectedEventEntry === null ) {
+		if ( layerMode === OverworldLayerType.sprite || selectedEventEntry === null ) {
 			removeObject();
 		} else if ( selectedEventFrameEntry !== null ) {
 			let removeAdd = false;
@@ -107,7 +110,6 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 				const update = eventFrames[ i ].getUpdateById(
 					selectedObject.id(),
 					selectedMap.getId(),
-					selectedLayer.getId(),
 				);
 
 				if ( update === null ) {
@@ -128,7 +130,6 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 					case `remove`: {
 						const updatedFrame = eventFrames[ i ].removeUpdate(
 							selectedMap.getId(),
-							selectedLayer.getId(),
 							selectedObject.id(),
 						);
 						changedUpdates[ i ] = updatedFrame;
@@ -146,13 +147,11 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 				if ( selectedFrame in changedUpdates ) {
 					changedUpdates[ selectedFrame ] = changedUpdates[ selectedFrame ].addEventRemove(
 						selectedMap.getId(),
-						selectedLayer.getId(),
 						selectedObject.id(),
 					);
 				} else {
 					changedUpdates[ selectedFrame ] = selectedEventFrameEntry.addEventRemove(
 						selectedMap.getId(),
-						selectedLayer.getId(),
 						selectedObject.id(),
 					);
 				}
@@ -197,54 +196,55 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 					let value = selectedObject.getProp( key );
 					let prevValue = value;
 
-					// But if there is an event update for the selected event frames current or below,
-					// o’erride with that.
-					for ( let i = 0; i <= selectedFrame; i++ ) {
-						if ( !eventFrames[ i ] ) {
-							continue;
-						}
-
-						const update = eventFrames[ i ].getUpdateById(
-							selectedObject.id(),
-							selectedMap.getId(),
-							selectedLayer.getId(),
-						);
-
-						if ( update === null ) {
-							continue;
-						}
-
-						switch ( update.getType() ) {
-							case `add`: {
-								const updateValue = update.getUpdate() as OverworldEventUpdateAdd;
-								const object = updateValue.getObject();
-								selectedObjectFrame = i;
-								if ( key in object ) {
-									value = object.getProp( key );
-								}
-
-								// If not current frame, update prevValue.
-								if ( i < selectedFrame ) {
-									prevValue = value;
-								}
+					if ( layerMode === OverworldLayerType.block ) {
+						// But if there is an event update for the selected event frames current or below,
+						// o’erride with that.
+						for ( let i = 0; i <= selectedFrame; i++ ) {
+							if ( !eventFrames[ i ] ) {
+								continue;
 							}
-							break;
-							case `change`: {
-								const updateValue = update.getUpdate() as OverworldEventUpdateChange;
-								selectedObjectFrame = i;
 
-								// eslint-disable-next-line max-len
-								const changes : Record<string, unknown> = updateValue.getChanges() as Record<string, unknown>;
-								if ( key in changes ) {
-									value = changes[ key ];
-								}
+							const update = eventFrames[ i ].getUpdateById(
+								selectedObject.id(),
+								selectedMap.getId(),
+							);
 
-								// If not current frame, update prevValue.
-								if ( i < selectedFrame ) {
-									prevValue = value;
-								}
+							if ( update === null ) {
+								continue;
 							}
-							break;
+
+							switch ( update.getType() ) {
+								case `add`: {
+									const updateValue = update.getUpdate() as OverworldEventUpdateAdd;
+									const object = updateValue.getObject();
+									selectedObjectFrame = i;
+									if ( key in object ) {
+										value = object.getProp( key );
+									}
+
+									// If not current frame, update prevValue.
+									if ( i < selectedFrame ) {
+										prevValue = value;
+									}
+								}
+								break;
+								case `change`: {
+									const updateValue = update.getUpdate() as OverworldEventUpdateChange;
+									selectedObjectFrame = i;
+
+									// eslint-disable-next-line max-len
+									const changes : Record<string, unknown> = updateValue.getChanges() as Record<string, unknown>;
+									if ( key in changes ) {
+										value = changes[ key ];
+									}
+
+									// If not current frame, update prevValue.
+									if ( i < selectedFrame ) {
+										prevValue = value;
+									}
+								}
+								break;
+							}
 						}
 					}
 
@@ -252,9 +252,9 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 					// Otherwise, if updating in an event & the object is from a past frame, add a change event.
 					// Otherwise, change the existing event update.
 					const onUpdateObject = ( e: React.ChangeEvent<HTMLInputElement> ) => {
-						if ( selectedEventEntry === null ) {
+						if ( layerMode === OverworldLayerType.sprite || selectedEventEntry === null ) {
 							updateObject(
-								selectedObject.id(),
+								selectedObjectIndex,
 								{
 									[ key ]: update( e.target.value ),
 									...extraUpdate( selectedObject, e.target.value ),
@@ -264,7 +264,6 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 							if ( selectedObjectFrame !== selectedFrame ) {
 								const updatedFrame = selectedEventFrameEntry.addEventChange(
 									selectedMap.getId(),
-									selectedLayer.getId(),
 									selectedObject.id(),
 									{
 										[ key ]: update( e.target.value ),
@@ -290,7 +289,6 @@ const OverworldObjectOptions = ( props: OverworldObjectOptionsProps ) => {
 								const updatedFrame = selectedEventFrameEntry.updateEvent(
 									selectedObject.id(),
 									selectedMap.getId(),
-									selectedLayer.getId(),
 									changes,
 								);
 								updateSelectedEventFrame( updatedFrame );
