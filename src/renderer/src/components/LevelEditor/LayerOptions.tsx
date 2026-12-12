@@ -1,12 +1,13 @@
 
 import { SyntheticEvent } from 'react';
 import {
+	BlendMode,
 	Graphics,
 	Layer,
 	LayerType,
 } from '../../../../common/types';
 
-import { layerTypeNames } from '../../../../common/levels';
+import { blendModeNames, layerTypeNames } from '../../../../common/levels';
 
 interface LayerOptionsProps {
 	graphics: Graphics;
@@ -81,6 +82,12 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 		const target = e.target as HTMLInputElement;
 		const value = target.value;
 		updateLayer( imageData.changeMoveY( parseFloat( value ) ) );
+	};
+
+	const generateBlendModeUpdater = ( e: SyntheticEvent ) => {
+		const target = e.target as HTMLSelectElement;
+		const value = target.value as BlendMode;
+		updateLayer( imageData.changeBlendMode( value ) );
 	};
 
 	return <div>
@@ -190,6 +197,21 @@ const ImageLayerOptions = ( props: ImageLayerOptionsProps ) => {
 					value={ imageData.getMoveY() }
 					onChange={ generateMoveYUpdater }
 				/>
+			</label>
+		</div>
+		<div>
+			<label>
+				<span>Blend Mode:</span>
+				<select
+					value={ imageData.getBlendMode() }
+					onChange={ generateBlendModeUpdater }
+				>
+					{ Object.values( BlendMode ).map( ( mode, i ) => (
+						<option key={ i } value={ mode }>
+							{ blendModeNames[ mode ] }
+						</option>
+					) ) }
+				</select>
 			</label>
 		</div>
 	</div>;

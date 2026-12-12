@@ -4,6 +4,7 @@ import { createGoal, goals } from './goals';
 import { encodeText, decodeText } from './text';
 import {
 	BackgroundColor,
+	BlendMode,
 	ByteBlock,
 	DataType,
 	Goal,
@@ -28,6 +29,31 @@ import {
 	createDefaultBackgroundColor,
 } from './background-color';
 import { decodeColor } from './palettes';
+
+const blendModeNames = Object.freeze( {
+	[ BlendMode.normal ]: `Normal`,
+	[ BlendMode.lighten ]: `Lighten`,
+	[ BlendMode.screen ]: `Screen`,
+	[ BlendMode.dodge ]: `Dodge`,
+	[ BlendMode.addition ]: `Addition`,
+	[ BlendMode.darken ]: `Darken`,
+	[ BlendMode.multiply ]: `Multiply`,
+	[ BlendMode.burn ]: `Burn`,
+	[ BlendMode.linearBurn ]: `Linear Burn`,
+	[ BlendMode.overlay ]: `Overlay`,
+	[ BlendMode.softLight ]: `Soft Light`,
+	[ BlendMode.hardLight ]: `Hard Light`,
+	[ BlendMode.vividLight ]: `Vivid Light`,
+	[ BlendMode.pinLight ]: `Pin Light`,
+	[ BlendMode.linearLight ]: `Linear Light`,
+	[ BlendMode.hardMix ]: `Hard Mix`,
+	[ BlendMode.difference ]: `Difference`,
+	[ BlendMode.exclusion ]: `Exclusion`,
+	[ BlendMode.subtract ]: `Subtract`,
+	[ BlendMode.grainExtract ]: `Grain Extract`,
+	[ BlendMode.grainMerge ]: `Grain Merge`,
+	[ BlendMode.divide ]: `Divide`,
+} );
 
 const generateDataList = (
 	width: number = 0,
@@ -75,6 +101,23 @@ const layerTypeNames = Object.freeze( {
 	[ LayerType.rain ]: `Rain`,
 } );
 
+const convertByteToBlendMode = ( byte: number ): BlendMode => {
+	const blendModes = Object.values( BlendMode );
+	if ( byte < 0 || byte >= blendModes.length ) {
+		throw new Error( `Invalid blend mode byte: ${ byte }` );
+	}
+	return blendModes[ byte ];
+};
+
+const convertBlendModeToByte = ( blendMode: BlendMode ): number => {
+	const blendModes = Object.values( BlendMode );
+	const index = blendModes.indexOf( blendMode );
+	if ( index === -1 ) {
+		throw new Error( `Invalid blend mode: ${ blendMode }` );
+	}
+	return index;
+};
+
 const convertLayerTypeToByte = ( type: LayerType ): number => {
 	switch ( type ) {
 		case LayerType.empty:
@@ -112,6 +155,7 @@ const createImageLayer = (
 	alpha: number = 1.0,
 	moveX: number = 0,
 	moveY: number = 0,
+	blendMode: BlendMode = BlendMode.normal,
 ): Layer => {
 	return createLayer(
 		LayerType.image,
@@ -126,6 +170,7 @@ const createImageLayer = (
 			alpha,
 			moveX,
 			moveY,
+			blendMode,
 		},
 	);
 };
@@ -183,6 +228,7 @@ const createLayer = (
 				case ( LayerType.image ): {
 					const newData = {
 						alpha: 1.0,
+						blendMode: BlendMode.normal,
 						graphics: 0,
 						moveX: 0,
 						moveY: 0,
@@ -214,6 +260,13 @@ const createLayer = (
 					const newData = {
 						...data,
 						alpha: newAlpha,
+					};
+					return createLayer( type, newData );
+				},
+				changeBlendMode: ( newBlendMode: BlendMode ) => {
+					const newData = {
+						...data,
+						blendMode: newBlendMode,
 					};
 					return createLayer( type, newData );
 				},
@@ -285,6 +338,12 @@ const createLayer = (
 						throw new Error( `Image layer data does not have alpha.` );
 					}
 					return data.alpha;
+				},
+				getBlendMode: () => {
+					if ( data === null || ! ( `blendMode` in data ) || typeof data.blendMode !== `string` ) {
+						throw new Error( `Image layer data does not have blendMode.` );
+					}
+					return data.blendMode as BlendMode;
 				},
 				getGraphics: () => {
 					if ( data === null || ! ( `graphics` in data ) || typeof data.graphics !== `number` ) {
@@ -677,6 +736,8 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 			i += 4;
 			const moveY = view.getFloat32( i );
 			i += 4;
+			const blendMode = convertByteToBlendMode( view.getUint8( i ) );
+			i += 1;
 			return Object.freeze( {
 				layer: createImageLayer(
 					graphics,
@@ -689,6 +750,7 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 					alpha / 255,
 					moveX,
 					moveY,
+					blendMode,
 				),
 				i,
 			} );
@@ -766,6 +828,7 @@ const createLayerDataBytesAdder = ( dataList: ByteBlock[] ) => ( layer: Layer ):
 			dataList.push( { type: DataType.Uint8, value: Math.max( Math.min( data.getAlpha(), 1 ), 0 ) * 255 } );
 			dataList.push( { type: DataType.Float32, value: data.getMoveX() } );
 			dataList.push( { type: DataType.Float32, value: data.getMoveY() } );
+			dataList.push( { type: DataType.Uint8, value: convertBlendModeToByte( data.getBlendMode() ) } );
 		} break;
 	}
 };
@@ -875,7 +938,7 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 					i += 1; // Move to bytes after layer options.
 				} break;
 				case LayerType.image: {
-					i += 28; // Move to bytes after layer options.
+					i += 29; // Move to bytes after layer options.
 				} break;
 				case LayerType.rain: {
 					i += 1; // Move to bytes after layer options.
@@ -1019,6 +1082,7 @@ const getTotalSecondsFromMinutesAndSeconds = ( minutes: number, seconds: number 
 };
 
 export {
+	blendModeNames,
 	createImageLayer,
 	createBlockLayer,
 	createEmptyLayer,

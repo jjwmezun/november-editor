@@ -24,6 +24,31 @@ enum BackgroundColorType {
 	toTopLeft = `toTopLeft`,
 }
 
+enum BlendMode {
+	normal = `normal`,
+	lighten = `lighten`,
+	screen = `screen`,
+	dodge = `dodge`,
+	addition = `addition`,
+	darken = `darken`,
+	multiply = `multiply`,
+	burn = `burn`,
+	linearBurn = `linearBurn`,
+	overlay = `overlay`,
+	softLight = `softLight`,
+	hardLight = `hardLight`,
+	vividLight = `vividLight`,
+	pinLight = `pinLight`,
+	linearLight = `linearLight`,
+	hardMix = `hardMix`,
+	difference = `difference`,
+	exclusion = `exclusion`,
+	subtract = `subtract`,
+	grainExtract = `grainExtract`,
+	grainMerge = `grainMerge`,
+	divide = `divide`,
+}
+
 interface ByteBlock {
 	type: DataType,
 	value: number,
@@ -193,6 +218,7 @@ interface GraphicsTypeInfo {
 
 interface ImageLayerData {
 	changeAlpha: ( newAlpha: number ) => Layer,
+	changeBlendMode: ( newBlendMode: BlendMode ) => Layer,
 	changeGraphics: ( newGraphics: number ) => Layer,
 	changeMoveX: ( newMoveX: number ) => Layer,
 	changeMoveY: ( newMoveY: number ) => Layer,
@@ -203,6 +229,7 @@ interface ImageLayerData {
 	changeScrollX: ( newScrollX: number ) => Layer,
 	changeScrollY: ( newScrollY: number ) => Layer,
 	getAlpha: () => number,
+	getBlendMode: () => BlendMode,
 	getGraphics: () => number,
 	getMoveX: () => number,
 	getMoveY: () => number,
@@ -851,6 +878,7 @@ export {
 	BackgroundColor,
 	BackgroundColorRenderer,
 	BackgroundColorType,
+	BlendMode,
 	ByteBlock,
 	ByteBlockRef,
 	CharItem,

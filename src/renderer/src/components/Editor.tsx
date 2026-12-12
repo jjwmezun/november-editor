@@ -36,6 +36,7 @@ import {
 }	from '../../../common/levels';
 import { createObjectFromJSONDataGenerator }	from '../../../common/objects';
 import {
+	BlendMode,
 	ByteBlock,
 	Color,
 	DataType,
@@ -126,6 +127,10 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				// eslint-disable-next-line max-len
 				throw new Error( `Invalid layer moveY for layer #${ k } o’ map #${ map } o’ level #${ level }` );
 			}
+			if ( ! ( `blendMode` in layer.data ) || typeof layer.data.blendMode !== `string` ) {
+				// eslint-disable-next-line max-len
+				throw new Error( `Invalid layer blendMode for layer #${ k } o’ map #${ map } o’ level #${ level }` );
+			}
 			return createImageLayer(
 				layer.data.graphics,
 				layer.data.scrollX,
@@ -137,6 +142,7 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 				layer.data.alpha,
 				layer.data.moveX,
 				layer.data.moveY,
+				layer.data.blendMode as BlendMode,
 			);
 		} break;
 		case `rain`: {
