@@ -7093,7 +7093,7 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 					list.push( createTile( {
 						x,
 						y,
-						srcx: 1,
+						srcx: 8,
 					} ) );
 				}
 			}
@@ -7172,7 +7172,7 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 				list.push( createTile( {
 					x,
 					y: object.yBlocks(),
-					srcx: 3,
+					srcx: 10,
 				} ) );
 			}
 			return list;
@@ -7239,7 +7239,7 @@ const owTileTypes: readonly MapObjectType[] = Object.freeze( [
 				list.push( createTile( {
 					x: object.xBlocks(),
 					y,
-					srcx: 5,
+					srcx: 12,
 				} ) );
 			}
 			return list;
@@ -7307,8 +7307,6 @@ const owSpriteTypes: readonly MapObjectType[] = Object.freeze( [
 				y: object.yBlocks(),
 				srcx: 0,
 				srcy: 1,
-				w: 1,
-				h: 1,
 			} ),
 		],
 		exportData: [
