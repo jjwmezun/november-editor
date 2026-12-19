@@ -58,6 +58,7 @@ import {
 	Palette,
 	PaletteList,
 	PaletteSystem,
+	Text,
 } from '../../../common/types';
 import { createGoal } from '../../../common/goals';
 import {
@@ -70,6 +71,8 @@ import {
 } from '../../../common/palettes';
 import { createBlankOverworld, createOverworldFromJSON, loadOverworldFromData } from '../../../common/ow';
 import { convertStringtoBackgroundColorType, createBackgroundColor } from '../../../common/background-color';
+import TextEditor from './TextEditor';
+import { createBlankText } from '../../../common/text';
 
 const createLayerDataGenerator = ( map: number, level: number ) => (
 	layer: Record<string, unknown>,
@@ -384,6 +387,7 @@ const Editor = (): ReactElement => {
 	const [ levels, setLevels ] = useState<Level[] | null>( null );
 	const [ palettes, setPalettes ] = useState<PaletteSystem | null>( null );
 	const [ overworld, setOverworld ] = useState<Overworld | null>( null );
+	const [ text, setText ] = useState<Text | null>( null );
 	const [ mode, setMode ] = useState( modeKeys.select );
 
 	// @ts-expect-error – TypeScript is too dumb to realize that a function that only returns an Overworld
@@ -930,6 +934,7 @@ const Editor = (): ReactElement => {
 		setGraphics( createNewGraphics() );
 		setPalettes( createBlankPaletteSystem() );
 		setOverworld( createBlankOverworld() );
+		setText( createBlankText() );
 		resetMode();
 	};
 
@@ -938,6 +943,7 @@ const Editor = (): ReactElement => {
 		setGraphics( null );
 		setPalettes( null );
 		setOverworld( null );
+		setText( null );
 		resetMode();
 	};
 
@@ -991,7 +997,7 @@ const Editor = (): ReactElement => {
 	}, [ graphics, levels, overworld, palettes ] ); // Update whene’er levels change so they always reflect latest data.
 
 	return <div>
-		{ graphics !== null && levels !== null && palettes !== null && overworld !== null && <div>
+		{ graphics !== null && levels !== null && palettes !== null && overworld !== null && text !== null && <div>
 			{ mode === modeKeys.select && <SelectMode setMode={ setMode } /> }
 			{ mode === modeKeys.levelList && <LevelMode
 				exitMode={ resetMode }
@@ -1017,6 +1023,12 @@ const Editor = (): ReactElement => {
 				overworld={ overworld }
 				palettes={ palettes.overworld }
 				setOverworld={ updateOverworld }
+			/> }
+			{ mode === modeKeys.text && <TextEditor
+				exitMode={ resetMode }
+				levels={ levels }
+				setText={ setText }
+				text={ text }
 			/> }
 		</div> }
 	</div>;

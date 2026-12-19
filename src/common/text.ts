@@ -1,4 +1,5 @@
-import { ByteBlock, CharItem, DecodedTextData, TextTrie } from "./types";
+import { levelCount } from "./constants";
+import { ByteBlock, CharItem, DecodedTextData, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextTrie } from "./types";
 
 /* eslint max-len: "off" */
 const trie: TextTrie = Object.freeze( {
@@ -1390,4 +1391,101 @@ export const decodeText = ( bytes: Uint8Array ): DecodedTextData => {
 
 export const testCharacters = ( text: string ): boolean => {
 	return text.toUpperCase().split( `` ).every( char => codeMap[ char ] !== undefined );
+};
+
+export const createBlankGeneralTextEntry = ( key: TextGeneralKey, title: string, value: string ): TextGeneralEntry => {
+	return Object.freeze( {
+		getKey: () => key,
+		getTitle: () => title,
+		getValue: () => value,
+	} );
+};
+
+export const createBlankGoalTextEntry = ( key: TextGoalKey, title: string, value: string ): TextGoalEntry => {
+	return Object.freeze( {
+		getKey: () => key,
+		getTitle: () => title,
+		getValue: () => value,
+	} );
+};
+
+const defaultGeneral: Record<TextGeneralKey, string> = {
+	success: ``,
+	failure: ``,
+	startGame: ``,
+	exitGame: ``,
+};
+const defaultGoals: Record<TextGoalKey, string> = {
+	general: ``,
+	avoidMoney: ``,
+	collectMoney: ``,
+	doNothing: ``,
+	pastRightEdge: ``,
+	starving: ``,
+	stopOnOff: ``,
+	survival: ``,
+	timed: ``,
+	warp: ``,
+	killAll: ``,
+};
+
+const generalTitles: Record<TextGeneralKey, string> = Object.freeze( {
+	[ TextGeneralKey.success ]: `Success`,
+	[ TextGeneralKey.failure ]: `Failure`,
+	[ TextGeneralKey.startGame ]: `Start Game`,
+	[ TextGeneralKey.exitGame ]: `Exit Game`,
+} );
+
+const goalTitles: Record<TextGoalKey, string> = Object.freeze( {
+	[ TextGoalKey.general ]: `General`,
+	[ TextGoalKey.avoidMoney ]: `Avoid Money`,
+	[ TextGoalKey.collectMoney ]: `Collect Money`,
+	[ TextGoalKey.doNothing ]: `Do Nothing`,
+	[ TextGoalKey.pastRightEdge ]: `Past Right Edge`,
+	[ TextGoalKey.starving ]: `Starving`,
+	[ TextGoalKey.stopOnOff ]: `Stop On/Off`,
+	[ TextGoalKey.survival ]: `Survival`,
+	[ TextGoalKey.timed ]: `Timed`,
+	[ TextGoalKey.warp ]: `Warp`,
+	[ TextGoalKey.killAll ]: `Kill All`,
+} );
+
+const defaultLevelNames = Array.from( { length: levelCount } ).map( () => `UNNAMED LEVEL` );
+const defaultLevelMessages = Array.from( { length: levelCount } ).map( () => `` );
+
+export const createBlankText = (
+	general: Record<TextGeneralKey, string> = defaultGeneral,
+	goals: Record<TextGoalKey, string> = defaultGoals,
+	levelNames: string[] = defaultLevelNames,
+	levelMessages: string[] = defaultLevelMessages,
+): Text => {
+	const generalList = Object.entries( general ).map( ( [ key, value ] ) => {
+		return createBlankGeneralTextEntry( key as TextGeneralKey, generalTitles[ key as TextGeneralKey ], value );
+	} );
+	const goalList = Object.entries( goals ).map( ( [ key, value ] ) => {
+		return createBlankGoalTextEntry( key as TextGoalKey, goalTitles[ key as TextGoalKey ], value );
+	} );
+
+	return Object.freeze( {
+		getGeneralList: () => generalList,
+		getGoalList: () => goalList,
+		getLevelName: ( levelIndex: number ) => levelNames[ levelIndex ],
+		getLevelMessages: ( levelIndex: number ) => levelMessages[ levelIndex ],
+		updateGeneral: ( key: TextGeneralKey, value: string ) => {
+			general[ key ] = value;
+			return createBlankText( general, goals, levelNames, levelMessages );
+		},
+		updateGoal: ( key: TextGoalKey, value: string ) => {
+			goals[ key ] = value;
+			return createBlankText( general, goals, levelNames, levelMessages );
+		},
+		updateLevelMessage: ( levelIndex: number, value: string ) => {
+			levelMessages[ levelIndex ] = value;
+			return createBlankText( general, goals, levelNames, levelMessages );
+		},
+		updateLevelName: ( levelIndex: number, value: string ) => {
+			levelNames[ levelIndex ] = value;
+			return createBlankText( general, goals, levelNames, levelMessages );
+		},
+	} );
 };

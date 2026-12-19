@@ -793,6 +793,50 @@ enum ShaderType {
 	FRAGMENT_SHADER = `FRAGMENT_SHADER`,
 }
 
+interface Text {
+	getGeneralList: () => readonly TextGeneralEntry[],
+	getGoalList: () => readonly TextGoalEntry[],
+	getLevelMessages: ( levelIndex: number ) => string,
+	getLevelName: ( levelIndex: number ) => string,
+	updateGeneral: ( key: TextGeneralKey, value: string ) => Text,
+	updateGoal: ( key: TextGoalKey, value: string ) => Text,
+	updateLevelMessage: ( levelIndex: number, value: string ) => Text,
+	updateLevelName: ( levelIndex: number, value: string ) => Text,
+}
+
+interface TextGeneralEntry {
+	getKey: () => TextGeneralKey,
+	getTitle: () => string,
+	getValue: () => string,
+}
+
+interface TextGoalEntry {
+	getKey: () => TextGoalKey,
+	getTitle: () => string,
+	getValue: () => string,
+}
+
+enum TextGeneralKey {
+	success = `success`,
+	failure = `failure`,
+	startGame = `startGame`,
+	exitGame = `exitGame`,
+}
+
+enum TextGoalKey {
+	general = `general`,
+	avoidMoney = `avoidMoney`,
+	collectMoney = `collectMoney`,
+	doNothing = `doNothing`,
+	pastRightEdge = `pastRightEdge`,
+	starving = `starving`,
+	stopOnOff = `stopOnOff`,
+	survival = `survival`,
+	timed = `timed`,
+	warp = `warp`,
+	killAll = `killAll`,
+}
+
 interface TextTrie {
 	char: string | null,
 	frequency: number,
@@ -960,6 +1004,11 @@ export {
 	SelectModeProps,
 	Shader,
 	ShaderType,
+	Text,
+	TextGeneralEntry,
+	TextGoalEntry,
+	TextGeneralKey,
+	TextGoalKey,
 	TextTrie,
 	TileEditorProps,
 	TileGridProps,
