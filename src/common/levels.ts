@@ -99,6 +99,7 @@ const layerTypeNames = Object.freeze( {
 	[ LayerType.empty ]: `Empty`,
 	[ LayerType.image ]: `Image`,
 	[ LayerType.rain ]: `Rain`,
+	[ LayerType.snow ]: `Snow`,
 } );
 
 const convertByteToBlendMode = ( byte: number ): BlendMode => {
@@ -126,6 +127,8 @@ const convertLayerTypeToByte = ( type: LayerType ): number => {
 			return 1;
 		case LayerType.rain:
 			return 2;
+		case LayerType.snow:
+			return 3;
 		default:
 			throw new Error( `Invalid layer type: ${ type }` );
 	}
@@ -139,6 +142,8 @@ const convertByteToLayerType = ( byte: number ): LayerType => {
 			return LayerType.image;
 		case 2:
 			return LayerType.rain;
+		case 3:
+			return LayerType.snow;
 		default:
 			throw new Error( `Invalid layer type byte: ${ byte }` );
 	}
@@ -659,6 +664,7 @@ const createMap = (
 };
 
 const createRainLayer = (): Layer => createLayer( LayerType.rain, {} );
+const createSnowLayer = (): Layer => createLayer( LayerType.snow, {} );
 
 const transformObjectDataToObject = (
 	view: DataView,
@@ -758,6 +764,12 @@ const transformLayerDataToLayer = ( view: DataView, i: number ): LayerTransformD
 		case LayerType.rain: {
 			return Object.freeze( {
 				layer: createRainLayer(),
+				i,
+			} );
+		} break;
+		case LayerType.snow: {
+			return Object.freeze( {
+				layer: createSnowLayer(),
 				i,
 			} );
 		} break;
@@ -1091,6 +1103,7 @@ export {
 	createLevel,
 	createMap,
 	createRainLayer,
+	createSnowLayer,
 	decodeLevelData,
 	decodeLevelHeaders,
 	encodeLevelData,

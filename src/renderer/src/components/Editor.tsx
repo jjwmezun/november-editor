@@ -33,6 +33,7 @@ import {
 	encodeLevelData,
 	encodeLevelHeader,
 	generateDataBytes,
+	createSnowLayer,
 }	from '../../../common/levels';
 import { createObjectFromJSONDataGenerator }	from '../../../common/objects';
 import {
@@ -147,6 +148,9 @@ const createLayerDataGenerator = ( map: number, level: number ) => (
 		} break;
 		case `rain`: {
 			return createRainLayer();
+		} break;
+		case `snow`: {
+			return createSnowLayer();
 		} break;
 	}
 

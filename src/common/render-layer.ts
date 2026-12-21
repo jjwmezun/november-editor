@@ -370,6 +370,7 @@ const createLayerRenderer = (
 				layer,
 			);
 		case ( LayerType.rain ):
+		case ( LayerType.snow ):
 			return createRainLayerRenderer(
 				ctx,
 				palettes,
