@@ -270,6 +270,7 @@ enum LayerType {
 	empty = `empty`,
 	image = `image`,
 	rain = `rain`,
+	snow = `snow`,
 }
 
 interface Level {
