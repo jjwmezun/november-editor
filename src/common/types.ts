@@ -276,7 +276,6 @@ enum LayerType {
 interface Level {
 	getGoal: () => Goal,
 	getMaps: () => ArrayBuffer[],
-	getName: () => string,
 	getProps: () => LevelProps,
 	getPtsScore: () => number,
 	getTimeScoreMinutes: () => number,
@@ -287,7 +286,6 @@ interface Level {
 	updatePtsScore: ( newPtsScore: number ) => Level,
 	updateTimeScoreMinutes: ( newTimeScoreMinutes: number ) => Level,
 	updateTimeScoreSeconds: ( newTimeScoreSeconds: number ) => Level,
-	updateName: ( newName: string ) => Level,
 }
 
 interface LevelData {
@@ -299,13 +297,14 @@ interface LevelEditorProps {
 	closeLevel: () => void;
 	graphics: Graphics;
 	level: Level;
+	name: string;
+	paletteNames: readonly string[];
 	palettes: PaletteList;
 	setLevel: ( level: Level ) => void;
 	updateLevelName: ( name: string ) => void;
 }
 
 interface LevelHeader {
-	name: string,
 	ptsScore: number,
 	timeScoreMinutes: number,
 	timeScoreSeconds: number,
@@ -317,6 +316,7 @@ interface LevelListProps {
 	levels: Level[];
 	setLevels: ( levels: Level[] ) => void;
 	setSelectedLevel: ( index: number ) => void;
+	text: Text;
 }
 
 interface LevelModeProps {
@@ -325,9 +325,11 @@ interface LevelModeProps {
 	levels: Level[];
 	palettes: PaletteList;
 	setLevels: ( levels: Level[] ) => void;
+	setText: ( text: Text ) => void;
+	text: Text;
 }
 
-interface LevelProps { name: string, goal: Goal, maps: ArrayBuffer[] }
+interface LevelProps { goal: Goal, maps: ArrayBuffer[] }
 
 interface LvMap {
 	addBlock( o: MapObjectArgs ): LvMap,
@@ -381,6 +383,7 @@ enum MapEditorMode {
 interface MapEditorProps {
 	graphics: Graphics;
 	maps: ArrayBuffer[];
+	paletteNames: readonly string[];
 	palettes: PaletteList;
 	selectedMap: LvMap;
 	selectedMapIndex: number;
@@ -712,13 +715,10 @@ interface OverworldRenderer {
 
 interface Palette {
 	getList: () => number[],
-	getName: () => string,
 	encodeColors: () => ByteBlock[],
-	encodeName: () => ByteBlock[],
 	mapColors: <Type>( action: ( color: Color, index: number ) => Type, ignoreFirst: boolean ) => Type[],
 	nthColor: ( index: number ) => Color,
 	toJSON: () => object,
-	updateName: ( newName: string ) => Palette,
 	updateColor: ( index: number, newColor: Color ) => Palette,
 }
 
@@ -731,7 +731,6 @@ interface PaletteList {
 	addBlankPalette: () => PaletteList,
 	createTexture: ( ctx: WebGLRenderingContext, index: number ) => WebGLTexture,
 	encodeColors: () => ByteBlock[],
-	encodeNames: () => ByteBlock[][],
 	getLength: () => number,
 	map: <Type>( action: ( palette: Palette, index: number ) => Type ) => Type[],
 	nth: ( index: number ) => Palette,
@@ -742,12 +741,19 @@ interface PaletteList {
 interface PaletteModeProps {
 	palettes: PaletteSystem,
 	exitMode: () => void,
+	setText: ( text: Text ) => void,
+	text: Text,
 	updatePalette: ( type: string, palettes: PaletteList ) => void,
 }
 
 interface PaletteSystem {
 	main: PaletteList,
 	overworld: PaletteList,
+}
+
+enum PaletteType {
+	main = `main`,
+	overworld = `overworld`
 }
 
 interface Rect {
@@ -795,14 +801,27 @@ enum ShaderType {
 }
 
 interface Text {
+	addLevelMessage: () => Text,
+	addPaletteNameMain: () => Text,
+	addPaletteNameOverworld: () => Text,
 	getGeneralList: () => readonly TextGeneralEntry[],
 	getGoalList: () => readonly TextGoalEntry[],
-	getLevelMessages: ( levelIndex: number ) => string,
+	getLevelMessage: ( index: number ) => string,
+	getLevelMessagesList: () => readonly string[],
 	getLevelName: ( levelIndex: number ) => string,
+	getPaletteNameMain: ( index: number ) => string,
+	getPaletteNameOverworld: ( index: number ) => string,
+	getPaletteNamesMainList: () => readonly string[],
+	getPaletteNamesOverworldList: () => readonly string[],
+	removePaletteNameMain: ( index: number ) => Text,
+	removePaletteNameOverworld: ( index: number ) => Text,
+	toJSON: () => object,
 	updateGeneral: ( key: TextGeneralKey, value: string ) => Text,
 	updateGoal: ( key: TextGoalKey, value: string ) => Text,
-	updateLevelMessage: ( levelIndex: number, value: string ) => Text,
+	updateLevelMessage: ( index: number, value: string ) => Text,
 	updateLevelName: ( levelIndex: number, value: string ) => Text,
+	updatePaletteNameMain: ( index: number, value: string ) => Text,
+	updatePaletteNameOverworld: ( index: number, value: string ) => Text,
 }
 
 interface TextGeneralEntry {
@@ -836,6 +855,11 @@ enum TextGoalKey {
 	timed = `timed`,
 	warp = `warp`,
 	killAll = `killAll`,
+}
+
+interface TextPalettes {
+	main: string[],
+	overworld: string[],
 }
 
 interface TextTrie {
@@ -1000,6 +1024,7 @@ export {
 	PaletteList,
 	PaletteModeProps,
 	PaletteSystem,
+	PaletteType,
 	Rect,
 	RenderObject,
 	SelectModeProps,
@@ -1010,6 +1035,7 @@ export {
 	TextGoalEntry,
 	TextGeneralKey,
 	TextGoalKey,
+	TextPalettes,
 	TextTrie,
 	TileEditorProps,
 	TileGridProps,

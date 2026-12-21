@@ -3,93 +3,83 @@ import {
 	get1stLevelOfCircle,
 	getLastLevelOfCircle,
 } from '../../../common/circles';
-import { circlesPerGame } from "../../../common/constants";
-import { Level, TextEntry, Text, TextGeneralKey, TextGoalKey } from "../../../common/types";
+import { circlesPerGame, levelCount } from "../../../common/constants";
+import {
+	Text,
+	TextGeneralEntry,
+	TextGeneralKey,
+	TextGoalEntry,
+	TextGoalKey,
+} from "../../../common/types";
 
 interface TextEditorProps {
 	exitMode: () => void;
-	levels: readonly Level[];
 	setText: ( text: Text ) => void;
 	text: Text,
 }
 
 interface TextLevelMessagesEditorProps {
-	levels: readonly Level[];
 	setText: ( text: Text ) => void;
 	text: Text;
 }
 
 interface TextLevelNamesEditorProps {
-	levels: readonly Level[];
+	setText: ( text: Text ) => void;
+	text: Text;
+}
+
+interface TextPaletteNameEditorProps {
 	setText: ( text: Text ) => void;
 	text: Text;
 }
 
 const TextLevelMessagesEditor = ( props: TextLevelMessagesEditorProps ) => {
-	const { levels, setText, text } = props;
+	const { setText, text } = props;
 
-	const [ selectedGame, setSelectedGame ] = useState( 0 );
-	const [ selectedCircle, setSelectedCircle ] = useState( 0 );
-	const [ selectedLevel, setSelectedLevel ] = useState( 0 );
+	const [ selectedMessage, setSelectedMessage ] = useState<number | null>( null );
 
-	const generateLevelMessageUpdater = ( levelIndex: number ) => ( e: React.ChangeEvent<HTMLTextAreaElement> ) => {
+	const generateLevelMessageUpdater = ( e: React.ChangeEvent<HTMLTextAreaElement> ) => {
+		if ( selectedMessage === null ) {
+			return;
+		}
 		const value = e.target.value.toUpperCase();
-		setText( text.updateLevelMessage( levelIndex, value ) );
+		setText( text.updateLevelMessage( selectedMessage, value ) );
 	};
 
-	const firstLevel = get1stLevelOfCircle( selectedGame, selectedCircle );
-	const lastLevel = getLastLevelOfCircle( selectedGame, selectedCircle ) + 1;
+	const selectMessage = ( e: React.ChangeEvent<HTMLSelectElement> ) => {
+		const value = parseInt( e.target.value, 10 );
+		setSelectedMessage( value === -1 ? null : value );
+	};
+
+	const addMessage = () => {
+		setText( text.addLevelMessage() );
+	};
 
 	return <div>
 		<h2>Level Messages</h2>
-		<ul>
-			<li>
-				<button
-					disabled={ selectedGame === 0 }
-					onClick={ () => setSelectedGame( 0 ) }
-				>
-					Main Adventure
-				</button>
-			</li>
-			<li>
-				<button
-					disabled={ selectedGame === 1 }
-					onClick={ () => setSelectedGame( 1 ) }
-				>
-					Shrouded Stages
-				</button>
-			</li>
-		</ul>
-		<ul>
-			{ Array.from( { length: circlesPerGame } ).map( ( _, i ) => <li key={ i }>
-				<button
-					disabled={ selectedCircle === i }
-					onClick={ () => setSelectedCircle( i ) }
-				>
-					Circle { i }
-				</button>
-			</li> ) }
-		</ul>
-		<ul>
-			{ levels.slice( firstLevel, lastLevel ).map( ( level, i ) => <li key={ i }>
-				<button disabled={ selectedLevel === i } onClick={ () => setSelectedLevel( i ) }>
-					{ `${ `0123456789ABCDEF`[ i % 16 ] } – ${ selectedCircle } – ` }
-				</button>
-			</li> ) }
-		</ul>
+		<select value={ selectedMessage === null ? -1 : selectedMessage } onChange={ selectMessage }>
+			<option value={ -1 }>Select a message</option>
+			{ text.getLevelMessagesList().map( ( message: string, i: number ) => <option key={ i } value={ i }>
+				{ message }
+			</option> ) }
+		</select>
+		<button
+			onClick={ addMessage }
+		>
+			Add new message
+		</button>
 		<div>
-			<textarea
+			{ selectedMessage !== null && <textarea
 				rows={ 8 }
-				value={ text.getLevelMessages( firstLevel + selectedLevel ) }
-				onChange={ generateLevelMessageUpdater( firstLevel + selectedLevel ) }
-			>
-			</textarea>
+				value={ text.getLevelMessage( selectedMessage ) }
+				onChange={ generateLevelMessageUpdater }
+			/> }
 		</div>
 	</div>;
 };
 
 const TextLevelNamesEditor = ( props: TextLevelNamesEditorProps ) => {
-	const { levels, setText, text } = props;
+	const { setText, text } = props;
 
 	const [ selectedGame, setSelectedGame ] = useState( 0 );
 	const [ selectedCircle, setSelectedCircle ] = useState( 0 );
@@ -133,7 +123,7 @@ const TextLevelNamesEditor = ( props: TextLevelNamesEditorProps ) => {
 			</li> ) }
 		</ul>
 		<div>
-			{ levels.slice( firstLevel, lastLevel ).map( ( level, i ) => <li key={ i }>
+			{ Array.from( { length: levelCount } ).slice( firstLevel, lastLevel ).map( ( level, i ) => <li key={ i }>
 				<span>
 					{ `${ `0123456789ABCDEF`[ i % 16 ] } – ${ selectedCircle } – ` }
 					<input
@@ -147,8 +137,46 @@ const TextLevelNamesEditor = ( props: TextLevelNamesEditorProps ) => {
 	</div>;
 };
 
+const TextPaletteNameEditor = ( props: TextPaletteNameEditorProps ) => {
+	const { setText, text } = props;
+
+	const generateMainPaletteUpdater = ( index: number ) => ( e: React.ChangeEvent<HTMLInputElement> ) => {
+		const value = e.target.value.toUpperCase();
+		setText( text.updatePaletteNameMain( index, value ) );
+	};
+
+	const generateOverworldPaletteUpdater = ( index: number ) => ( e: React.ChangeEvent<HTMLInputElement> ) => {
+		const value = e.target.value.toUpperCase();
+		setText( text.updatePaletteNameOverworld( index, value ) );
+	};
+
+	return <div>
+		<h2>Palette Names</h2>
+		<h3>Main Palettes</h3>
+		<ul>
+			{ text.getPaletteNamesMainList().map( ( paletteName: string, i: number ) => <li key={ i }>
+				<input
+					type="text"
+					value={ paletteName }
+					onChange={ generateMainPaletteUpdater( i ) }
+				/>
+			</li> ) }
+		</ul>
+		<h3>O’erworld Palettes</h3>
+		<ul>
+			{ text.getPaletteNamesOverworldList().map( ( paletteName: string, i: number ) => <li key={ i }>
+				<input
+					type="text"
+					value={ paletteName }
+					onChange={ generateOverworldPaletteUpdater( i ) }
+				/>
+			</li> ) }
+		</ul>
+	</div>;
+};
+
 const TextEditor = ( props: TextEditorProps ): ReactElement => {
-	const { exitMode, levels, setText, text } = props;
+	const { exitMode, setText, text } = props;
 
 	const generateGeneralUpdater = ( key: TextGeneralKey ) => ( e: React.ChangeEvent<HTMLInputElement> ) => {
 		const value = e.target.value.toUpperCase();
@@ -163,7 +191,7 @@ const TextEditor = ( props: TextEditorProps ): ReactElement => {
 		<h1>Text Editor</h1>
 		<div>
 			<h2>General</h2>
-			{ text.getGeneralList().map( ( v: TextEntry, i: number ) => <div key={ i }>
+			{ text.getGeneralList().map( ( v: TextGeneralEntry, i: number ) => <div key={ i }>
 				<label>
 					{ v.getTitle() }:
 					<input type="text" value={ v.getValue() } onChange={ generateGeneralUpdater( v.getKey() ) } />
@@ -171,18 +199,20 @@ const TextEditor = ( props: TextEditorProps ): ReactElement => {
 			</div> ) }
 		</div>
 		<TextLevelNamesEditor
-			levels={ levels }
 			setText={ setText }
 			text={ text }
 		/>
 		<TextLevelMessagesEditor
-			levels={ levels }
+			setText={ setText }
+			text={ text }
+		/>
+		<TextPaletteNameEditor
 			setText={ setText }
 			text={ text }
 		/>
 		<div>
 			<h2>Goals</h2>
-			{ text.getGoalList().map( ( v: TextEntry, i: number ) => <div key={ i }>
+			{ text.getGoalList().map( ( v: TextGoalEntry, i: number ) => <div key={ i }>
 				<label>
 					{ v.getTitle() }:
 					<input type="text" value={ v.getValue() } onChange={ generateGoalUpdater( v.getKey() ) } />

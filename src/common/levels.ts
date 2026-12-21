@@ -1,7 +1,6 @@
 import { createObject, getBlockTypeFactory } from './objects';
 import { getDataTypeSize, getByteFromBits, getTotalBytes, getBitFromNumber } from './bytes';
 import { createGoal, goals } from './goals';
-import { encodeText, decodeText } from './text';
 import {
 	BackgroundColor,
 	BlendMode,
@@ -414,7 +413,6 @@ const createLayer = (
 };
 
 const createLevel = (
-	name: string = `Unnamed Level`,
 	goal: Goal = createGoal( 0 ),
 	maps: ArrayBuffer[] = [ generateDataBytes( createMap() ) ],
 	ptsScore: number = 0,
@@ -423,14 +421,12 @@ const createLevel = (
 ): Level => {
 	return Object.freeze( {
 		getGoal: () => goal,
+		getMaps: () => maps,
+		getProps: () => ( { goal, maps, ptsScore, timeScoreMinutes, timeScoreSeconds } ),
 		getPtsScore: () => ptsScore,
 		getTimeScoreMinutes: () => timeScoreMinutes,
 		getTimeScoreSeconds: () => timeScoreSeconds,
-		getMaps: () => maps,
-		getName: () => name,
-		getProps: () => ( { name, goal, maps, ptsScore, timeScoreMinutes, timeScoreSeconds } ),
 		toJSON: () => ( {
-			name,
 			goal: goal.toJSON(),
 			maps: maps.map( map => transformMapDataToObject( map ).toJSON() ),
 			ptsScore,
@@ -440,7 +436,6 @@ const createLevel = (
 			},
 		} ),
 		updateGoal: ( newGoal: Goal ) => createLevel(
-			name,
 			newGoal,
 			maps,
 			ptsScore,
@@ -448,21 +443,13 @@ const createLevel = (
 			timeScoreSeconds,
 		),
 		updateMaps: ( newMaps: ArrayBuffer[] ) => createLevel(
-			name,
 			goal,
 			newMaps,
 			ptsScore,
 			timeScoreMinutes,
 			timeScoreSeconds,
 		),
-		updateName: ( newName: string ) => createLevel( newName,
-			goal,
-			maps,
-			ptsScore,
-			timeScoreMinutes,
-			timeScoreSeconds ),
 		updatePtsScore: ( newPtsScore: number ) => createLevel(
-			name,
 			goal,
 			maps,
 			newPtsScore,
@@ -470,7 +457,6 @@ const createLevel = (
 			timeScoreSeconds,
 		),
 		updateTimeScoreMinutes: ( newTimeScoreMinutes: number ) => createLevel(
-			name,
 			goal,
 			maps,
 			ptsScore,
@@ -478,7 +464,6 @@ const createLevel = (
 			timeScoreSeconds,
 		),
 		updateTimeScoreSeconds: ( newTimeScoreSeconds: number ) => createLevel(
-			name,
 			goal,
 			maps,
 			ptsScore,
@@ -955,6 +940,9 @@ const splitMapBytes = ( data: ArrayBuffer, count: number ) => {
 				case LayerType.rain: {
 					i += 1; // Move to bytes after layer options.
 				} break;
+				case LayerType.snow: {
+					i += 1; // Move to bytes after layer options.
+				} break;
 				default:
 					throw new Error( `Unknown layer type: ${ currentLayerType }` );
 			}
@@ -1016,31 +1004,25 @@ const decodeLevelData = ( data: Uint8Array ): LevelData => {
 };
 
 const decodeLevelHeaders = ( data: Uint8Array ): LevelHeader => {
-	// Gather name.
-	const nameData = decodeText( data );
-	const name = nameData.text;
-	const remainingBytes = nameData.remainingBytes;
-
 	// Gather ₧ score.
 	const ptsBuffer = new ArrayBuffer( 4 );
 	const ptsView = new DataView( ptsBuffer );
-	ptsView.setUint8( 0, remainingBytes[ 0 ] );
-	ptsView.setUint8( 1, remainingBytes[ 1 ] );
-	ptsView.setUint8( 2, remainingBytes[ 2 ] );
-	ptsView.setUint8( 3, remainingBytes[ 3 ] );
+	ptsView.setUint8( 0, data[ 0 ] );
+	ptsView.setUint8( 1, data[ 1 ] );
+	ptsView.setUint8( 2, data[ 2 ] );
+	ptsView.setUint8( 3, data[ 3 ] );
 	const ptsScore = ptsView.getUint32( 0 );
 
 	// Gather time score.
 	const timeBuffer = new ArrayBuffer( 2 );
 	const timeView = new DataView( timeBuffer );
-	timeView.setUint8( 0, remainingBytes[ 4 ] );
-	timeView.setUint8( 1, remainingBytes[ 5 ] );
+	timeView.setUint8( 0, data[ 4 ] );
+	timeView.setUint8( 1, data[ 5 ] );
 	const totalSeconds = timeView.getUint16( 0 );
 	const timeScoreMinutes = getMinutesFromTotalSeconds( totalSeconds );
 	const timeScoreSeconds = getSecondsFromTotalSeconds( totalSeconds );
 
 	return {
-		name,
 		ptsScore,
 		timeScoreMinutes,
 		timeScoreSeconds,
@@ -1048,7 +1030,7 @@ const decodeLevelHeaders = ( data: Uint8Array ): LevelHeader => {
 };
 
 const encodeLevelHeader = ( level: Level ): ByteBlock[] => {
-	const data: ByteBlock[] = encodeText( level.getName() );
+	const data: ByteBlock[] = [];
 	data.push( { type: DataType.Uint32, value: level.getPtsScore() } );
 	data.push( {
 		type: DataType.Uint16,

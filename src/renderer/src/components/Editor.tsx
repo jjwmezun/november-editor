@@ -68,12 +68,11 @@ import {
 	createPalette,
 	createPaletteList,
 	decodePaletteData,
-	decodePaletteNames,
 } from '../../../common/palettes';
 import { createBlankOverworld, createOverworldFromJSON, loadOverworldFromData } from '../../../common/ow';
 import { convertStringtoBackgroundColorType, createBackgroundColor } from '../../../common/background-color';
 import TextEditor from './TextEditor';
-import { createBlankText } from '../../../common/text';
+import { createBlankText, createTextFromJSON } from '../../../common/text';
 
 const createLayerDataGenerator = ( map: number, level: number ) => (
 	layer: Record<string, unknown>,
@@ -175,28 +174,8 @@ const generateExportData = async (
 	// Store o’erworld palette count.
 	tableOfContents.push( { type: DataType.Uint8, value: palettes.overworld.getLength() } );
 
-	// Encode main palette name data.
-	const mainPaletteNames = palettes.main.encodeNames();
-	mainPaletteNames.forEach( ( paletteName: ByteBlock[] ) => {
-		// Calculate pointer to palette name.
-		tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
-
-		// Encode palette name.
-		saveData = saveData.concat( paletteName );
-	} );
-
-	// Calculate o’erworld palette name pointer.
-	const overworldPaletteNames = palettes.overworld.encodeNames();
-	overworldPaletteNames.forEach( ( paletteName: ByteBlock[] ) => {
-		// Calculate pointer to palette name.
-		tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
-
-		// Encode palette name.
-		saveData = saveData.concat( paletteName );
-	} );
-
 	// Calculate main palette data pointer.
-	tableOfContents.push( { type: DataType.Uint32, value: getTotalBytes( saveData ) } );
+	tableOfContents.push( { type: DataType.Uint32, value: 0 } );
 
 	// Encode main palette data.
 	saveData = saveData.concat( palettes.main.encodeColors() );
@@ -410,24 +389,18 @@ const Editor = (): ReactElement => {
 	const onImport = ( _event: SyntheticEvent, data: Uint8Array ) => {
 		resetMode();
 
-		// Create buffer from data & pull out the table of contents for the file.
+		// Create buffer from data.
 		const buffer = new ArrayBuffer( data.length );
 		const bufferView = new DataView( buffer );
 		for ( let i = 0; i < data.length; i++ ) {
 			bufferView.setUint8( i, data[ i ] );
 		}
+
+		// Pull out the table of contents for the file.
 		const mainPaletteCount = bufferView.getUint8( 0 );
-		const mainPaletteNamePointers : number[] = [];
-		for ( let i = 0; i < mainPaletteCount; i++ ) {
-			mainPaletteNamePointers.push( bufferView.getUint32( 2 + ( i * 4 ) ) );
-		}
 		const overworldPaletteCount = bufferView.getUint8( 1 );
-		const overworldPaletteNamePointers : number[] = [];
-		for ( let i = 0; i < overworldPaletteCount; i++ ) {
-			overworldPaletteNamePointers.push( bufferView.getUint32( 2 + ( mainPaletteCount * 4 ) + ( i * 4 ) ) );
-		}
-		const afterPaletteNamePointers = 2 + ( mainPaletteCount * 4 ) + ( overworldPaletteCount * 4 );
-		const levelPointerStart = afterPaletteNamePointers + 28;
+		const afterPaletteCounts = 2;
+		const levelPointerStart = afterPaletteCounts + 28;
 		const levelHeadersPointers : number[] = [];
 		for ( let i = 0; i < levelCount; i++ ) {
 			levelHeadersPointers.push( bufferView.getUint32( levelPointerStart + ( i * 4 ) ) );
@@ -440,54 +413,44 @@ const Editor = (): ReactElement => {
 			palettes: {
 				main: {
 					count: mainPaletteCount,
-					data: bufferView.getUint32( afterPaletteNamePointers ),
-					names: mainPaletteNamePointers,
+					data: bufferView.getUint32( afterPaletteCounts ),
 				},
 				overworld: {
 					count: overworldPaletteCount,
-					data: bufferView.getUint32( afterPaletteNamePointers + 4 ),
-					names: overworldPaletteNamePointers,
+					data: bufferView.getUint32( afterPaletteCounts + 4 ),
 				},
 			},
 			graphics: {
 				general: {
-					charset: bufferView.getUint32( afterPaletteNamePointers + 8 ),
-					overworld: bufferView.getUint32( afterPaletteNamePointers + 12 ),
+					charset: bufferView.getUint32( afterPaletteCounts + 8 ),
+					overworld: bufferView.getUint32( afterPaletteCounts + 12 ),
 				},
 				tilesets: {
-					global: bufferView.getUint32( afterPaletteNamePointers + 16 ),
-					sprites: bufferView.getUint32( afterPaletteNamePointers + 20 ),
+					global: bufferView.getUint32( afterPaletteCounts + 16 ),
+					sprites: bufferView.getUint32( afterPaletteCounts + 20 ),
 				},
-				backgrounds: bufferView.getUint32( afterPaletteNamePointers + 24 ),
+				backgrounds: bufferView.getUint32( afterPaletteCounts + 24 ),
 			},
 			levelHeaders: levelHeadersPointers,
 			levelData,
 			overworld: bufferView.getUint32( levelPointerStart + ( levelCount * 8 ) + 4 ),
 		};
 
-		// Decode palette names & color data & combine into palette lists.
-		const mainPaletteNames = decodePaletteNames(
-			tableOfContents.palettes.main.count,
-			data.slice( tableOfContents.palettes.main.names[ 0 ] ),
-		);
+		// Decode palette color data into palette lists.
 		const mainPaletteData = decodePaletteData(
 			tableOfContents.palettes.main.count,
 			data.slice( tableOfContents.palettes.main.data ),
-		);
-		const overworldPaletteNames = decodePaletteNames(
-			tableOfContents.palettes.overworld.count,
-			data.slice( tableOfContents.palettes.overworld.names[ 0 ] ),
 		);
 		const overworldPaletteData = decodePaletteData(
 			tableOfContents.palettes.overworld.count,
 			data.slice( tableOfContents.palettes.overworld.data ),
 		);
 		const palettes = {
-			main: createPaletteList( mainPaletteNames.map( ( name: string, i: number ): Palette => {
-				return createPalette( name, mainPaletteData[ i ] );
+			main: createPaletteList( mainPaletteData.map( ( data: Color[] ): Palette => {
+				return createPalette( data );
 			} ) ),
-			overworld: createPaletteList( overworldPaletteNames.map( ( name: string, i: number ): Palette => {
-				return createPalette( name, overworldPaletteData[ i ] );
+			overworld: createPaletteList( overworldPaletteData.map( ( data: Color[] ): Palette => {
+				return createPalette( data );
 			} ) ),
 		};
 		setPalettes( palettes );
@@ -516,7 +479,6 @@ const Editor = (): ReactElement => {
 		// Combine all level headers & data into Level objects.
 		while ( levels.length < levelCount ) {
 			levels.push( createLevel(
-				levelHeaders[ levels.length ].name,
 				levelsData[ levels.length ].goal,
 				levelsData[ levels.length ].maps,
 				levelHeaders[ levels.length ].ptsScore,
@@ -594,6 +556,9 @@ const Editor = (): ReactElement => {
 			gfx.backgrounds = backgroundsData;
 			setGraphics( gfx );
 		} );
+
+		// Load text.
+		setText( createBlankText( palettes ) );
 	};
 
 	const onOpen = ( _event: SyntheticEvent, data: object ) => {
@@ -619,6 +584,10 @@ const Editor = (): ReactElement => {
 			throw new Error( `Missing palettes data` );
 		}
 
+		if ( ! ( `text` in data ) ) {
+			throw new Error( `Missing text data` );
+		}
+
 		// Import palettes.
 		if (
 			! data[ `palettes` ]
@@ -641,9 +610,6 @@ const Editor = (): ReactElement => {
 					( palette: Record<string, unknown>, i: number ): Palette => {
 						if ( ! palette || typeof palette !== `object` ) {
 							throw new Error( `Invalid palette data for palette #${ i }` );
-						}
-						if ( typeof palette[ `name` ] !== `string` ) {
-							throw new Error( `Invalid palette name for palette #${ i }` );
 						}
 						if ( ! Array.isArray( palette[ `colors` ] ) ) {
 							throw new Error( `Invalid palette colors for palette #${ i }` );
@@ -673,7 +639,7 @@ const Editor = (): ReactElement => {
 							},
 						);
 
-						return createPalette( palette[ `name` ], colors );
+						return createPalette( colors );
 					},
 				) );
 			},
@@ -768,9 +734,6 @@ const Editor = (): ReactElement => {
 		setLevels( data[ `levels` ].map( ( level: unknown, i: number ): Level => {
 			if ( ! level || typeof level !== `object` ) {
 				throw new Error( `Invalid level data for level #${ i }` );
-			}
-			if ( ! ( `name` in level ) || typeof level.name !== `string` ) {
-				throw new Error( `Invalid level name for level #${ i }` );
 			}
 			if ( ! ( `ptsScore` in level ) || typeof level.ptsScore !== `number` ) {
 				throw new Error( `Invalid level ptsScore for level #${ i }` );
@@ -915,7 +878,6 @@ const Editor = (): ReactElement => {
 				return generateDataBytes( mapBlock );
 			} );
 			return createLevel(
-				level.name,
 				createGoal( goal.id, goal.options as GoalAtts ),
 				maps,
 				level.ptsScore,
@@ -929,16 +891,22 @@ const Editor = (): ReactElement => {
 			throw new Error( `Invalid overworld data` );
 		}
 		setOverworld( createOverworldFromJSON( data[ `overworld` ] ) );
+
+		if ( ! data[ `text` ] || typeof data[ `text` ] !== `object` ) {
+			throw new Error( `Invalid text data` );
+		}
+		setText( createTextFromJSON( data[ `text` ] as Record<string, unknown>, palettes ) );
 	};
 
 	const resetMode = () => setMode( modeKeys.select );
 
 	const onNew = () => {
+		const newPalettes = createBlankPaletteSystem();
 		setLevels( Array.from( { length: levelCount } ).map( () => createLevel() ) );
 		setGraphics( createNewGraphics() );
-		setPalettes( createBlankPaletteSystem() );
+		setPalettes( newPalettes );
 		setOverworld( createBlankOverworld() );
-		setText( createBlankText() );
+		setText( createBlankText( newPalettes ) );
 		resetMode();
 	};
 
@@ -967,7 +935,7 @@ const Editor = (): ReactElement => {
 
 	useEffect( () => {
 		const onSave = () => {
-			if ( graphics === null || levels === null || palettes === null || overworld === null ) {
+			if ( graphics === null || levels === null || palettes === null || overworld === null || text === null ) {
 				return;
 			}
 			convertAllGraphicsToJSON( graphics )
@@ -980,6 +948,7 @@ const Editor = (): ReactElement => {
 						},
 						levels: levels.map( ( level: Level ) => level.toJSON() ),
 						overworld: overworld.toJSON(),
+						text: text.toJSON(),
 					}, null, 4 ) );
 				} );
 		};
@@ -1009,16 +978,21 @@ const Editor = (): ReactElement => {
 				levels={ levels }
 				palettes={ palettes.main }
 				setLevels={ setLevels }
+				setText={ setText }
+				text={ text }
 			/> }
 			{ mode === modeKeys.graphics && <GraphicsMode
 				exitMode={ resetMode }
 				graphics={ graphics }
 				palettes={ palettes }
 				setGraphics={ setGraphics }
+				text={ text }
 			/> }
 			{ mode === modeKeys.palettes && <PaletteMode
 				exitMode={ resetMode }
 				palettes={ palettes }
+				setText={ setText }
+				text={ text }
 				updatePalette={ updatePalette }
 			/> }
 			{ mode === modeKeys.overworld && <OverworldMode
@@ -1030,7 +1004,6 @@ const Editor = (): ReactElement => {
 			/> }
 			{ mode === modeKeys.text && <TextEditor
 				exitMode={ resetMode }
-				levels={ levels }
 				setText={ setText }
 				text={ text }
 			/> }

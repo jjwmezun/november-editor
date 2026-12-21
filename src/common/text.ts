@@ -1,5 +1,5 @@
 import { levelCount } from "./constants";
-import { ByteBlock, CharItem, DecodedTextData, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextTrie } from "./types";
+import { ByteBlock, CharItem, DecodedTextData, PaletteSystem, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextPalettes, TextTrie } from "./types";
 
 /* eslint max-len: "off" */
 const trie: TextTrie = Object.freeze( {
@@ -1389,10 +1389,6 @@ export const decodeText = ( bytes: Uint8Array ): DecodedTextData => {
 	};
 };
 
-export const testCharacters = ( text: string ): boolean => {
-	return text.toUpperCase().split( `` ).every( char => codeMap[ char ] !== undefined );
-};
-
 export const createBlankGeneralTextEntry = ( key: TextGeneralKey, title: string, value: string ): TextGeneralEntry => {
 	return Object.freeze( {
 		getKey: () => key,
@@ -1451,9 +1447,24 @@ const goalTitles: Record<TextGoalKey, string> = Object.freeze( {
 } );
 
 const defaultLevelNames = Array.from( { length: levelCount } ).map( () => `UNNAMED LEVEL` );
-const defaultLevelMessages = Array.from( { length: levelCount } ).map( () => `` );
+const defaultLevelMessages : string[] = [];
 
-export const createBlankText = (
+export const createBlankText = ( palettes: PaletteSystem ): Text => {
+	const textPalettes: TextPalettes = {
+		main: palettes.main.map( () => `GRAYSCALE` ),
+		overworld: palettes.overworld.map( () => `GRAYSCALE` ),
+	};
+	return createText(
+		textPalettes,
+		defaultGeneral,
+		defaultGoals,
+		defaultLevelNames,
+		defaultLevelMessages,
+	);
+};
+
+export const createText = (
+	paletteNames: TextPalettes,
 	general: Record<TextGeneralKey, string> = defaultGeneral,
 	goals: Record<TextGoalKey, string> = defaultGoals,
 	levelNames: string[] = defaultLevelNames,
@@ -1467,25 +1478,119 @@ export const createBlankText = (
 	} );
 
 	return Object.freeze( {
+		addLevelMessage: () => {
+			levelMessages.push( `` );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		addPaletteNameMain: () => {
+			paletteNames.main.push( `GRAYSCALE` );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		addPaletteNameOverworld: () => {
+			paletteNames.overworld.push( `GRAYSCALE` );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
 		getGeneralList: () => generalList,
 		getGoalList: () => goalList,
 		getLevelName: ( levelIndex: number ) => levelNames[ levelIndex ],
-		getLevelMessages: ( levelIndex: number ) => levelMessages[ levelIndex ],
+		getLevelMessage: ( index: number ) => levelMessages[ index ],
+		getLevelMessagesList: () => levelMessages,
+		getPaletteNameMain: ( index: number ) => paletteNames.main[ index ],
+		getPaletteNameOverworld: ( index: number ) => paletteNames.overworld[ index ],
+		getPaletteNamesMainList: () => paletteNames.main,
+		getPaletteNamesOverworldList: () => paletteNames.overworld,
+		removePaletteNameMain: ( index: number ) => {
+			paletteNames.main.splice( index, 1 );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		removePaletteNameOverworld: ( index: number ) => {
+			paletteNames.overworld.splice( index, 1 );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		toJSON: () => Object.freeze( {
+			general,
+			goals,
+			levelNames,
+			levelMessages,
+			paletteNames,
+		} ),
 		updateGeneral: ( key: TextGeneralKey, value: string ) => {
 			general[ key ] = value;
-			return createBlankText( general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
 		},
 		updateGoal: ( key: TextGoalKey, value: string ) => {
 			goals[ key ] = value;
-			return createBlankText( general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
 		},
-		updateLevelMessage: ( levelIndex: number, value: string ) => {
-			levelMessages[ levelIndex ] = value;
-			return createBlankText( general, goals, levelNames, levelMessages );
+		updateLevelMessage: ( index: number, value: string ) => {
+			levelMessages[ index ] = value;
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
 		},
 		updateLevelName: ( levelIndex: number, value: string ) => {
 			levelNames[ levelIndex ] = value;
-			return createBlankText( general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		updatePaletteNameMain: ( index: number, value: string ) => {
+			paletteNames.main[ index ] = value;
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
+		},
+		updatePaletteNameOverworld: ( index: number, value: string ) => {
+			paletteNames.overworld[ index ] = value;
+			return createText( paletteNames, general, goals, levelNames, levelMessages );
 		},
 	} );
+};
+
+export const createTextFromJSON = ( data: Record<string, unknown>, palettes: PaletteSystem ): Text => {
+	if ( ! data || typeof data !== `object` ) {
+		throw new Error( `Invalid text data` );
+	}
+
+	if ( ! ( `paletteNames` in data ) || typeof data.paletteNames !== `object` || data.paletteNames === null ) {
+		throw new Error( `Invalid palette names data` );
+	}
+
+	if ( ! ( `main` in data.paletteNames ) || ! Array.isArray( data.paletteNames.main ) ) {
+		throw new Error( `Invalid main palette names data` );
+	}
+
+	if ( ! ( `overworld` in data.paletteNames ) || ! Array.isArray( data.paletteNames.overworld ) ) {
+		throw new Error( `Invalid overworld palette names data` );
+	}
+
+	if ( ! ( `general` in data ) || typeof data.general !== `object` || data.general === null ) {
+		throw new Error( `Invalid general text data` );
+	}
+
+	if ( ! ( `goals` in data ) || typeof data.goals !== `object` || data.goals === null ) {
+		throw new Error( `Invalid goals text data` );
+	}
+
+	if ( ! ( `levelNames` in data ) || ! Array.isArray( data.levelNames ) ) {
+		throw new Error( `Invalid level names data` );
+	}
+
+	if ( ! ( `levelMessages` in data ) || ! Array.isArray( data.levelMessages ) ) {
+		throw new Error( `Invalid level messages data` );
+	}
+
+	if ( data.levelNames.length !== levelCount ) {
+		throw new Error( `Loaded text data incorrect: level name count doesn’t match level count.` );
+	}
+
+	if ( data.paletteNames.main.length !== palettes.main.getLength() ) {
+		throw new Error( `Loaded text data incorrect: main palette names count doesn’t match main palette count.` );
+	}
+
+	if ( data.paletteNames.overworld.length !== palettes.overworld.getLength() ) {
+		throw new Error( `Loaded text data incorrect: o’erworld palette names count doesn’t match o’erworld palette count.` );
+	}
+
+	const paletteNames = data.paletteNames as TextPalettes;
+	const general = data.general as Record<TextGeneralKey, string>;
+	const goals = data.goals as Record<TextGoalKey, string>;
+	const levelNames = data.levelNames as string[];
+	const levelMessages = data.levelMessages as string[];
+
+	return createText( paletteNames, general, goals, levelNames, levelMessages );
 };

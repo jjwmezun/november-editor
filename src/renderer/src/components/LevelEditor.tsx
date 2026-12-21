@@ -19,6 +19,8 @@ const LevelEditor = ( props: LevelEditorProps ): ReactElement => {
 		closeLevel,
 		graphics,
 		level,
+		name,
+		paletteNames,
 		palettes,
 		setLevel,
 		updateLevelName,
@@ -139,6 +141,7 @@ const LevelEditor = ( props: LevelEditorProps ): ReactElement => {
 		<h1>Level editor</h1>
 		<LevelOptions
 			level={ level }
+			name={ name }
 			setLevel={ setLevel }
 			updateLevelName={ updateLevelName }
 		/>
@@ -171,6 +174,7 @@ const LevelEditor = ( props: LevelEditorProps ): ReactElement => {
 		<MapEditor
 			graphics={ graphics }
 			maps={ maps }
+			paletteNames={ paletteNames }
 			palettes={ palettes }
 			selectedMap={ selectedMap }
 			selectedMapIndex={ selectedMapIndex }

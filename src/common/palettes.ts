@@ -1,4 +1,3 @@
-import { encodeText, decodeText } from './text';
 import { ByteBlock, Color, ColorValue, DataType, Palette, PaletteList, PaletteSystem } from './types';
 import { getBitsFromByte } from './bytes';
 
@@ -65,12 +64,10 @@ const createColor = ( r: number, g: number, b: number, a: number ): Color => Obj
 	} ),
 } );
 
-const createPalette = ( name: string, colors: readonly Color[] ): Palette => {
+const createPalette = ( colors: readonly Color[] ): Palette => {
 	return Object.freeze( {
 		getList: (): number[] => colors.map( color => color.encode().value ).flat( 1 ),
-		getName: () => name,
 		encodeColors: (): ByteBlock[] => colors.slice( 1 ).map( color => color.encode() ),
-		encodeName: (): ByteBlock[] => encodeText( name ),
 		mapColors: <Type>( action: ( color: Color, index: number ) => Type, ignoreFirst: boolean = false ): Type[] => {
 			return ignoreFirst
 				? colors.slice( 1 ).map( action )
@@ -78,20 +75,17 @@ const createPalette = ( name: string, colors: readonly Color[] ): Palette => {
 		},
 		nthColor: ( index: number ): Color => colors[ index ],
 		toJSON: (): object => Object.freeze( {
-			name,
 			colors: colors.map( color => color.toJSON() ),
 		} ),
-		updateName: ( newName: string ): Palette => createPalette( newName, colors ),
 		updateColor: ( index: number, newColor: Color ):Palette => {
 			const newColors = [ ...colors ];
 			newColors[ index ] = newColor;
-			return createPalette( name, newColors );
+			return createPalette( newColors );
 		},
 	} );
 };
 
 const createBlankPalette = (): Palette => createPalette(
-	`GRAYSCALE`,
 	Object.freeze( [
 		createColor( 0, 0, 0, 0 ),
 		createColor( 0, 0, 0, 1 ),
@@ -134,7 +128,6 @@ const createPaletteList = ( list: readonly Palette[] ): PaletteList => {
 			return texture;
 		},
 		encodeColors: (): ByteBlock[] => list.map( palette => palette.encodeColors() ).flat( 1 ),
-		encodeNames: (): ByteBlock[][] => list.map( palette => palette.encodeName() ),
 		getLength: (): number => list.length,
 		map: <Type>( action: ( palette: Palette, index: number ) => Type ): Type[] => list.map( action ),
 		nth: ( index: number ): Palette => list[ index ],
@@ -234,14 +227,6 @@ const decodePaletteData = ( paletteCount: number, data: Uint8Array ): Color[][] 
 	} );
 };
 
-const decodePaletteNames = ( paletteCount: number, data: Uint8Array ): string[] => {
-	return Array.from( { length: paletteCount } ).map( (): string => {
-		// Pull name from data.
-		const nameData = decodeText( data );
-		return nameData.text;
-	} );
-};
-
 export {
 	convertHexColorToObject,
 	createBlankPaletteSystem,
@@ -251,6 +236,5 @@ export {
 	createPaletteList,
 	decodeColor,
 	decodePaletteData,
-	decodePaletteNames,
 	getTotalPaletteCount,
 };

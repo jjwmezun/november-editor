@@ -8,7 +8,7 @@ import {
 import { LevelListProps } from '../../../common/types';
 
 const LevelList = ( props: LevelListProps ): ReactElement => {
-	const { exitMode, generateLevelNameUpdater, levels, setLevels, setSelectedLevel } = props;
+	const { exitMode, generateLevelNameUpdater, levels, setLevels, setSelectedLevel, text } = props;
 	const [ selectedGame, setSelectedGame ] = useState( 0 );
 	const [ selectedCircle, setSelectedCircle ] = useState( 0 );
 	const [ selectedSwitchLevel, setSelectedSwitchLevel ] = useState<number | null>( null );
@@ -69,7 +69,7 @@ const LevelList = ( props: LevelListProps ): ReactElement => {
 					{ `${ `0123456789ABCDEF`[ i ] }–${ selectedCircle } –` }
 					<input
 						type="text"
-						value={ level.getName() }
+						value={ text.getLevelName( firstLevel + i ) }
 						onChange={ e => generateLevelNameUpdater( firstLevel + i )( e.target.value ) }
 					/>
 				</span>

@@ -40,7 +40,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 	const [ editorState, setEditorState ] = useState<EditorStateType>( EditorStateType.normal );
 	const [ shift, setShift ] = useState( false );
 
-	const { graphics, maps, palettes, selectedMap, selectedMapIndex, setSelectedMap, setMaps } = props;
+	const { graphics, maps, paletteNames, palettes, selectedMap, selectedMapIndex, setSelectedMap, setMaps } = props;
 
 	const {
 		backgroundColor,
@@ -628,7 +628,7 @@ const MapEditor = ( props: MapEditorProps ): ReactElement => {
 		<MapOptions
 			selectedMap={ selectedMap }
 			updateMap={ updateMap }
-			palettes={ palettes }
+			paletteNames={ paletteNames }
 		/>
 		<div>
 			<h2>Map</h2>

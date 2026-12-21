@@ -1,16 +1,16 @@
 import { SyntheticEvent } from 'react';
-import { BackgroundColorType, LvMap, PaletteList } from '../../../../common/types';
+import { BackgroundColorType, LvMap } from '../../../../common/types';
 import { convertHexColorToObject } from '../../../../common/palettes';
 import { backgroundColorTypeNames } from '../../../../common/background-color';
 
 interface MapOptionsProps {
+	paletteNames: readonly string[];
 	selectedMap: LvMap;
 	updateMap: ( map: LvMap ) => void;
-	palettes: PaletteList;
 }
 
 const MapOptions = ( props: MapOptionsProps ) => {
-	const { selectedMap, updateMap, palettes } = props;
+	const { paletteNames, selectedMap, updateMap } = props;
 	const { backgroundColor, height, palette, width } = selectedMap.getProps();
 	const backgroundType = backgroundColor.getType();
 
@@ -57,12 +57,12 @@ const MapOptions = ( props: MapOptionsProps ) => {
 			<label>
 				<span>Palette:</span>
 				<select onChange={ updatePalette } value={ palette }>
-					{ palettes.map( ( palette, index ) => {
+					{ paletteNames.map( ( name: string, index: number ) => {
 						return <option
 							key={ index }
 							value={ index }
 						>
-							{ palette.getName() }
+							{ name }
 						</option>;
 					} ) }
 				</select>

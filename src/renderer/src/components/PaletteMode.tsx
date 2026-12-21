@@ -1,16 +1,18 @@
 import { ReactElement, SyntheticEvent, useState } from 'react';
-import { Color, Palette, PaletteModeProps, PaletteSystem } from '../../../common/types';
+import { Color, Palette, PaletteList, PaletteModeProps, PaletteSystem, PaletteType, Text } from '../../../common/types';
 import { convertHexColorToObject } from '../../../common/palettes';
-import { testCharacters } from '../../../common/text';
 import { toTitleCase } from '../../../common/utils';
 
 interface PaletteTableRowProps {
 	key: number,
+	index: number,
 	palette: Palette;
+	paletteType: PaletteType,
 	removePalette: ( () => void ) | null;
 	selectedColor: number | null;
 	selectColor: ( index:number ) => void;
-	setPalette: ( palette: Palette ) => void;
+	setText: ( text: Text ) => void;
+	text: Text;
 }
 
 interface PaletteTableColColorProps {
@@ -34,7 +36,7 @@ const PaletteTableColColor = ( props: PaletteTableColColorProps ): ReactElement 
 };
 
 const PaletteTableRow = ( props: PaletteTableRowProps ): ReactElement => {
-	const { palette, removePalette, selectedColor, selectColor, setPalette } = props;
+	const { index, palette, paletteType, removePalette, selectedColor, selectColor, setText, text } = props;
 	const removeButtonProps = removePalette === null
 		? { disabled: true }
 		: { onClick: removePalette };
@@ -43,19 +45,20 @@ const PaletteTableRow = ( props: PaletteTableRowProps ): ReactElement => {
 		const target = event.target as HTMLInputElement;
 		const newName = target.value.toUpperCase();
 
-		// If name contains invalid characters, do not update.
-		if ( ! testCharacters( newName ) ) {
-			return;
-		}
-
-		setPalette( palette.updateName( newName ) );
+		setText(
+			paletteType === `overworld`
+				? text.updatePaletteNameOverworld( index, newName )
+				: text.updatePaletteNameMain( index, newName ),
+		);
 	};
+
+	const name = paletteType === `overworld` ? text.getPaletteNameOverworld( index ) : text.getPaletteNameMain( index );
 
 	return <tr>
 		<td>
 			<input
 				type="text"
-				value={ palette.getName() }
+				value={ name }
 				onChange={ updateName }
 			/>
 		</td>
@@ -77,7 +80,7 @@ const PaletteTableRow = ( props: PaletteTableRowProps ): ReactElement => {
 };
 
 const PaletteMode = ( props: PaletteModeProps ): ReactElement => {
-	const { exitMode, palettes, updatePalette } = props;
+	const { exitMode, palettes, updatePalette, setText, text } = props;
 	const [ selectedPaletteType, setSelectedPaletteType ] = useState<keyof PaletteSystem | null>( null );
 	const [ selectedPalette, setSelectedPalette ] = useState<number | null>( null );
 	const [ selectedColor, setSelectedColor ] = useState<number | null>( null );
@@ -101,6 +104,32 @@ const PaletteMode = ( props: PaletteModeProps ): ReactElement => {
 		);
 	};
 
+	const generatePaletteRemover = (
+		name: PaletteType,
+		paletteList: PaletteList,
+		index: number,
+	) => ( paletteList.getLength() === 1
+		? null
+		: () => {
+			setSelectedPalette( null );
+			setSelectedColor( null );
+			updatePalette( name, paletteList.removePalette( index ) );
+			setText(
+				name === `overworld`
+					? text.removePaletteNameOverworld( index )
+					: text.removePaletteNameMain( index ),
+			);
+		} );
+
+	const generatePaletteAdder = ( name: PaletteType, paletteList: PaletteList ) => () => {
+		updatePalette( name, paletteList.addBlankPalette() );
+		setText(
+			name === `overworld`
+				? text.addPaletteNameOverworld()
+				: text.addPaletteNameMain(),
+		);
+	};
+
 	return <div>
 		<h2>Palettes</h2>
 		{ Object.entries( palettes ).map( ( [ name, paletteList ] ) => <div key={ name }>
@@ -109,16 +138,10 @@ const PaletteMode = ( props: PaletteModeProps ): ReactElement => {
 				<tbody>
 					{ paletteList.map( ( palette: Palette, index: number ) => <PaletteTableRow
 						key={ index }
+						index={ index }
 						palette={ palette }
-						removePalette={
-							paletteList.getLength() === 1
-								? null
-								: () => {
-									setSelectedPalette( null );
-									setSelectedColor( null );
-									updatePalette( name, paletteList.removePalette( index ) );
-								}
-						}
+						paletteType={ name as PaletteType }
+						removePalette={ generatePaletteRemover( name as PaletteType, paletteList, index ) }
 						selectedColor={
 							name === selectedPaletteType && index === selectedPalette ? selectedColor : null
 						}
@@ -127,13 +150,14 @@ const PaletteMode = ( props: PaletteModeProps ): ReactElement => {
 							setSelectedPalette( index );
 							setSelectedColor( color );
 						} }
-						setPalette={ palette => updatePalette( name, paletteList.updatePalette( index, palette ) ) }
+						setText={ setText }
+						text={ text }
 					/> ) }
 				</tbody>
 			</table>
 			<div>
 				<button
-					onClick={ () => updatePalette( name, paletteList.addBlankPalette() ) }
+					onClick={ generatePaletteAdder( name as PaletteType, paletteList ) }
 				>
 					Add Palette
 				</button>

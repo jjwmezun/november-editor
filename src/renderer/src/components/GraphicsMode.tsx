@@ -3,7 +3,7 @@ import TileGrid from './TileGrid';
 import TileEditor from './TileEditor';
 import ColorSelector from './ColorSelector';
 import { tileSize } from '../../../common/constants';
-import { Graphics, GraphicsEntryRaw, GraphicsType, PaletteSystem } from '../../../common/types';
+import { Graphics, GraphicsEntryRaw, GraphicsType, PaletteSystem, Text } from '../../../common/types';
 import { createBlankGraphicsEntry, getGraphicsTypeName } from '../../../common/graphics';
 
 type GraphicsProps = {
@@ -11,10 +11,11 @@ type GraphicsProps = {
 	graphics: Graphics,
 	palettes: PaletteSystem,
 	setGraphics: ( graphics: Graphics ) => void,
+	text: Text,
 };
 
 const GraphicsMode = ( props: GraphicsProps ): ReactElement => {
-	const { exitMode, graphics, palettes, setGraphics } = props;
+	const { exitMode, graphics, palettes, setGraphics, text } = props;
 
 	const [ selectedGraphicType, setSelectedGraphicType ] = useState( GraphicsType.general );
 	const [ selectedGraphicsEntry, setSelectedGraphicsEntry ] = useState( 0 );
@@ -181,7 +182,9 @@ const GraphicsMode = ( props: GraphicsProps ): ReactElement => {
 						key={ index }
 						value={ index }
 					>
-						{ palette.getName() }
+						{ selectedPaletteType === `overworld`
+							? text.getPaletteNameOverworld( index )
+							: text.getPaletteNameMain( index ) }
 					</option>;
 				} ) }
 			</select>

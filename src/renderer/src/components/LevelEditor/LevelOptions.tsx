@@ -4,6 +4,7 @@ import { Level } from '../../../../common/types';
 
 interface LevelOptionsProps {
 	level: Level;
+	name: string;
 	setLevel: ( level: Level ) => void;
 	updateLevelName: ( name: string ) => void;
 }
@@ -11,11 +12,11 @@ interface LevelOptionsProps {
 const LevelOptions = ( props: LevelOptionsProps ) => {
 	const {
 		level,
+		name,
 		setLevel,
 		updateLevelName,
 	} = props;
 
-	const name = level.getName();
 	const goal = level.getGoal();
 
 	const onChangeGoal = ( e: SyntheticEvent ) => {

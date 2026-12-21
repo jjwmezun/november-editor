@@ -2,13 +2,12 @@
 import '../assets/editor.scss';
 
 import { ReactElement, useEffect, useState } from 'react';
-import { testCharacters } from '../../../common/text';
 import LevelEditor from './LevelEditor';
 import LevelList from './LevelList';
 import { Level, LevelModeProps } from '../../../common/types';
 
 const LevelMode = ( props: LevelModeProps ): ReactElement => {
-	const { exitMode, graphics, levels, palettes, setLevels } = props;
+	const { exitMode, graphics, levels, palettes, setLevels, setText, text } = props;
 	const [ selectedLevel, setSelectedLevel ] = useState<number | null>( null );
 
 	const closeLevel = () => setSelectedLevel( null );
@@ -16,15 +15,7 @@ const LevelMode = ( props: LevelModeProps ): ReactElement => {
 	const generateLevelNameUpdater = ( selectedLevel: number ) => ( name: string ) => {
 		const newName = name.toUpperCase();
 
-		// If name contains invalid characters, do not update.
-		if ( ! testCharacters( newName ) ) {
-			return;
-		}
-
-		setLevels( levels.map( ( level, i ) => ( i === selectedLevel
-			? level.updateName( newName )
-			: level ) ) );
-		window.electronAPI.enableSave();
+		setText( text.updateLevelName( selectedLevel, newName ) );
 	};
 
 	const onNew = () => {
@@ -62,11 +53,14 @@ const LevelMode = ( props: LevelModeProps ): ReactElement => {
 			levels={ levels }
 			setLevels={ setLevels }
 			setSelectedLevel={ setSelectedLevel }
+			text={ text }
 		/> }
 		{ selectedLevel !== null && <LevelEditor
 			closeLevel={ closeLevel }
 			graphics={ graphics }
 			level={ levels[ selectedLevel ] }
+			name={ text.getLevelName( selectedLevel ) }
+			paletteNames={ text.getPaletteNamesMainList() }
 			palettes={ palettes }
 			setLevel={ setLevel }
 			updateLevelName={ generateLevelNameUpdater( selectedLevel ) }
