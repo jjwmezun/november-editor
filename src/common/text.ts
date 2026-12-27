@@ -1,5 +1,5 @@
 import { levelCount } from "./constants";
-import { ByteBlock, CharItem, DecodedTextData, PaletteSystem, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextPalettes, TextTrie } from "./types";
+import { ByteBlock, CharacterEntry, CharItem, DecodedTextData, PaletteSystem, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextPalettes, TextTrie } from "./types";
 
 /* eslint max-len: "off" */
 const trie: TextTrie = Object.freeze( {
@@ -1463,12 +1463,32 @@ export const createBlankText = ( palettes: PaletteSystem ): Text => {
 	);
 };
 
+const createNewCharacter = ( character: string, x: number = 0, y: number = 0 ): CharacterEntry => Object.freeze( {
+	getCharacter: () => character,
+	getX: () => x,
+	getY: () => y,
+} );
+
+const defaultCharacters: CharacterEntry[] = [
+	createNewCharacter( `0`, 0, 0 ),
+	createNewCharacter( `1`, 1, 0 ),
+	createNewCharacter( `2`, 2, 0 ),
+	createNewCharacter( `3`, 3, 0 ),
+	createNewCharacter( `4`, 4, 0 ),
+	createNewCharacter( `5`, 5, 0 ),
+	createNewCharacter( `6`, 6, 0 ),
+	createNewCharacter( `7`, 7, 0 ),
+	createNewCharacter( `8`, 8, 0 ),
+	createNewCharacter( `9`, 9, 0 ),
+];
+
 export const createText = (
 	paletteNames: TextPalettes,
 	general: Record<TextGeneralKey, string> = defaultGeneral,
 	goals: Record<TextGoalKey, string> = defaultGoals,
 	levelNames: string[] = defaultLevelNames,
 	levelMessages: string[] = defaultLevelMessages,
+	characters: CharacterEntry[] = defaultCharacters,
 ): Text => {
 	const generalList = Object.entries( general ).map( ( [ key, value ] ) => {
 		return createBlankGeneralTextEntry( key as TextGeneralKey, generalTitles[ key as TextGeneralKey ], value );
@@ -1478,18 +1498,24 @@ export const createText = (
 	} );
 
 	return Object.freeze( {
+		addBlankCharacter: () => {
+			characters.push( createNewCharacter( `` ) );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
 		addLevelMessage: () => {
 			levelMessages.push( `` );
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		addPaletteNameMain: () => {
 			paletteNames.main.push( `GRAYSCALE` );
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		addPaletteNameOverworld: () => {
 			paletteNames.overworld.push( `GRAYSCALE` );
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
+		getCharacter: ( index: number ) => characters[ index ],
+		getCharacterList: () => characters,
 		getGeneralList: () => generalList,
 		getGoalList: () => goalList,
 		getLevelName: ( levelIndex: number ) => levelNames[ levelIndex ],
@@ -1499,13 +1525,27 @@ export const createText = (
 		getPaletteNameOverworld: ( index: number ) => paletteNames.overworld[ index ],
 		getPaletteNamesMainList: () => paletteNames.main,
 		getPaletteNamesOverworldList: () => paletteNames.overworld,
+		removeCharacter: ( index: number ) => {
+			characters.splice( index, 1 );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
 		removePaletteNameMain: ( index: number ) => {
 			paletteNames.main.splice( index, 1 );
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		removePaletteNameOverworld: ( index: number ) => {
 			paletteNames.overworld.splice( index, 1 );
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
+		setCharacterX: ( index: number, value: number ) => {
+			const c = characters[ index ];
+			characters[ index ] = createNewCharacter( c.getCharacter(), value, c.getY() );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
+		setCharacterY: ( index: number, value: number ) => {
+			const c = characters[ index ];
+			characters[ index ] = createNewCharacter( c.getCharacter(), c.getX(), value );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		toJSON: () => Object.freeze( {
 			general,
@@ -1513,30 +1553,39 @@ export const createText = (
 			levelNames,
 			levelMessages,
 			paletteNames,
+			characters: characters.map( character => ( {
+				character: character.getCharacter(),
+				x: character.getX(),
+				y: character.getY(),
+			} ) ),
 		} ),
+		updateCharacter: ( index: number, value: string ) => {
+			characters[ index ] = createNewCharacter( value );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
 		updateGeneral: ( key: TextGeneralKey, value: string ) => {
 			general[ key ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		updateGoal: ( key: TextGoalKey, value: string ) => {
 			goals[ key ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		updateLevelMessage: ( index: number, value: string ) => {
 			levelMessages[ index ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		updateLevelName: ( levelIndex: number, value: string ) => {
 			levelNames[ levelIndex ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		updatePaletteNameMain: ( index: number, value: string ) => {
 			paletteNames.main[ index ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 		updatePaletteNameOverworld: ( index: number, value: string ) => {
 			paletteNames.overworld[ index ] = value;
-			return createText( paletteNames, general, goals, levelNames, levelMessages );
+			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 		},
 	} );
 };
@@ -1586,11 +1635,22 @@ export const createTextFromJSON = ( data: Record<string, unknown>, palettes: Pal
 		throw new Error( `Loaded text data incorrect: o’erworld palette names count doesn’t match o’erworld palette count.` );
 	}
 
+	if ( ! ( `characters` in data ) || ! Array.isArray( data.characters ) ) {
+		throw new Error( `Invalid characters data` );
+	}
+
 	const paletteNames = data.paletteNames as TextPalettes;
 	const general = data.general as Record<TextGeneralKey, string>;
 	const goals = data.goals as Record<TextGoalKey, string>;
 	const levelNames = data.levelNames as string[];
 	const levelMessages = data.levelMessages as string[];
 
-	return createText( paletteNames, general, goals, levelNames, levelMessages );
+	const characters = data.characters.map( c => {
+		if ( ! ( `character` in c ) || ! ( `x` in c ) || ! ( `y` in c ) ) {
+			throw new Error( `Invalid character data` );
+		}
+		return createNewCharacter( c.character, c.x, c.y );
+	} );
+
+	return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
 };

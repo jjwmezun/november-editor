@@ -59,6 +59,12 @@ interface ByteBlockRef {
 	key: string,
 }
 
+interface CharacterEntry {
+	getCharacter: () => string,
+	getX: () => number,
+	getY: () => number,
+}
+
 interface CharItem {
 	char: string,
 	code: string,
@@ -801,9 +807,12 @@ enum ShaderType {
 }
 
 interface Text {
+	addBlankCharacter: () => Text,
 	addLevelMessage: () => Text,
 	addPaletteNameMain: () => Text,
 	addPaletteNameOverworld: () => Text,
+	getCharacter: ( index: number ) => CharacterEntry,
+	getCharacterList: () => readonly CharacterEntry[],
 	getGeneralList: () => readonly TextGeneralEntry[],
 	getGoalList: () => readonly TextGoalEntry[],
 	getLevelMessage: ( index: number ) => string,
@@ -813,9 +822,13 @@ interface Text {
 	getPaletteNameOverworld: ( index: number ) => string,
 	getPaletteNamesMainList: () => readonly string[],
 	getPaletteNamesOverworldList: () => readonly string[],
+	removeCharacter: ( index: number ) => Text,
 	removePaletteNameMain: ( index: number ) => Text,
 	removePaletteNameOverworld: ( index: number ) => Text,
+	setCharacterX: ( index: number, value: number ) => Text,
+	setCharacterY: ( index: number, value: number ) => Text,
 	toJSON: () => object,
+	updateCharacter: ( index: number, value: string ) => Text,
 	updateGeneral: ( key: TextGeneralKey, value: string ) => Text,
 	updateGoal: ( key: TextGoalKey, value: string ) => Text,
 	updateLevelMessage: ( index: number, value: string ) => Text,
@@ -950,6 +963,7 @@ export {
 	BlendMode,
 	ByteBlock,
 	ByteBlockRef,
+	CharacterEntry,
 	CharItem,
 	Color,
 	ColorValue,

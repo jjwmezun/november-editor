@@ -1004,6 +1004,8 @@ const Editor = (): ReactElement => {
 			/> }
 			{ mode === modeKeys.text && <TextEditor
 				exitMode={ resetMode }
+				graphics={ graphics.general[ GraphicsGeneral.charset ] }
+				palettes={ palettes }
 				setText={ setText }
 				text={ text }
 			/> }
