@@ -1,56 +1,213 @@
-import { encodeText, decodeText, testCharacters } from '../src/common/text';
+import { calcCharFrequency, createNewCharacter, createTextTrie, getStringChars } from '../src/common/text';
 
-test( `Text encodes to expected bits.`, () => {
-	expect( encodeText( `1st We Take Manhattan…` ) )
-		.toEqual( [
-			0x33,
-			0x58,
-			0xB8,
-			0x7D,
-			0x87,
-			0xED,
-			0xF7,
-			0xA7,
-			0x2D,
-			0xBC,
-			0x43,
-			0x96,
-			0x35,
-			0x40,
-		].map( byte => ( { type: `Uint8`, value: byte } ) ) );
-} );
+test( `Test generating character tries.`, () => {
+	const chars = [
+		createNewCharacter( `A`, 0, 0 ),
+		createNewCharacter( `E`, 1, 0 ),
+		createNewCharacter( `EE`, 0, 1 ),
+		createNewCharacter( `S`, 2, 0 ),
+		createNewCharacter( `G`, 3, 0 ),
+		createNewCharacter( ` `, 4, 0 ),
+	];
 
-test( `Bits decode to expected text.`, () => {
-	const bytes = new Uint8Array( [
-		0x33,
-		0x58,
-		0xB8,
-		0x7D,
-		0x87,
-		0xED,
-		0xF7,
-		0xA7,
-		0x2D,
-		0xBC,
-		0x43,
-		0x96,
-		0x35,
-		0x40,
-		0x22,
-		0x84,
-		0xF3,
-		0xA2,
-	] );
-	const decoded = decodeText( bytes );
-	expect( decoded )
-		.toEqual( {
-			text: `1st We Take Manhattan…`.toUpperCase(),
-			bytesUsed: 14,
-			remainingBytes: new Uint8Array( [ 0x22, 0x84, 0xF3, 0xA2 ] ),
-		} );
-} );
+	const names = [
+		`GRAYSCALE`,
+		`CLASSIC GREEN`,
+	];
 
-test( `Only accepts valid characters`, () => {
-	expect( testCharacters( `1st We Take Manhattan…` ) ).toBe( true );
-	expect( testCharacters( `1st We Take Manhattan… べ` ) ).toBe( false );
+	const allChars = getStringChars( names.join( `\0` ), chars );
+	expect( allChars ).toEqual( [ 4, -1, 0, -1, 3, -1, 0, -1, 1, -2, -1, -1, 0, 3, 3, -1, -1, 5, 4, -1, 2, -1 ] );
+
+	const expectedFreq = [
+		{
+			character: ``,
+			index: -1,
+			count: 10,
+			x: 63,
+			y: 127,
+		},
+		{
+			character: `A`,
+			index: 0,
+			count: 3,
+			x: 0,
+			y: 0,
+		},
+		{
+			character: `S`,
+			index: 3,
+			count: 3,
+			x: 2,
+			y: 0,
+		},
+		{
+			character: `G`,
+			index: 4,
+			count: 2,
+			x: 3,
+			y: 0,
+		},
+		{
+			character: `E`,
+			index: 1,
+			count: 1,
+			x: 1,
+			y: 0,
+		},
+		{
+			character: `EE`,
+			index: 2,
+			count: 1,
+			x: 0,
+			y: 1,
+		},
+		{
+			character: ` `,
+			index: 5,
+			count: 1,
+			x: 4,
+			y: 0,
+		},
+		{
+			character: `\0`,
+			index: -2,
+			count: 1,
+			x: 0,
+			y: 0,
+		},
+	];
+
+	const charFreq = calcCharFrequency( allChars, chars );
+	expect( expectedFreq ).toEqual( charFreq );
+
+	const expectedTextTrie = {
+		character: null,
+		children: [
+			{
+				character: null,
+				children: [
+					{
+						character: null,
+						children: [
+							{
+								character: null,
+								children: [
+									{
+										character: null,
+										children: [
+											{
+												character: ` `,
+												children: null,
+												code: [ 0, 0, 0, 0, 0 ],
+												frequency: 1,
+												x: 4,
+												y: 0,
+											},
+											{
+												character: `\0`,
+												children: null,
+												code: [ 0, 0, 0, 0, 1 ],
+												frequency: 1,
+												x: 0,
+												y: 0,
+											},
+										],
+										code: [ 0, 0, 0, 0 ],
+										frequency: 2,
+										x: 0,
+										y: 0,
+									},
+									{
+										character: null,
+										children: [
+											{
+												character: `E`,
+												children: null,
+												code: [ 0, 0, 0, 1, 0 ],
+												frequency: 1,
+												x: 1,
+												y: 0,
+											},
+											{
+												character: `EE`,
+												children: null,
+												code: [ 0, 0, 0, 1, 1 ],
+												frequency: 1,
+												x: 0,
+												y: 1,
+											},
+										],
+										code: [ 0, 0, 0, 1 ],
+										frequency: 2,
+										x: 0,
+										y: 0,
+									},
+								],
+								code: [ 0, 0, 0 ],
+								frequency: 4,
+								x: 0,
+								y: 0,
+							},
+							{
+								character: `A`,
+								children: null,
+								code: [ 0, 0, 1 ],
+								frequency: 3,
+								x: 0,
+								y: 0,
+							},
+						],
+						code: [ 0, 0 ],
+						frequency: 7,
+						x: 0,
+						y: 0,
+					},
+					{
+						character: null,
+						children: [
+							{
+								character: `S`,
+								children: null,
+								code: [ 0, 1, 0 ],
+								frequency: 3,
+								x: 2,
+								y: 0,
+							},
+							{
+								character: `G`,
+								children: null,
+								code: [ 0, 1, 1 ],
+								frequency: 2,
+								x: 3,
+								y: 0,
+							},
+						],
+						code: [ 0, 1 ],
+						frequency: 5,
+						x: 0,
+						y: 0,
+					},
+				],
+				code: [ 0 ],
+				frequency: 12,
+				x: 0,
+				y: 0,
+			},
+			{
+				character: ``,
+				children: null,
+				code: [ 1 ],
+				frequency: 10,
+				x: 63,
+				y: 127,
+			},
+		],
+		code: [],
+		frequency: 22,
+		x: 0,
+		y: 0,
+	};
+
+	const textTrie = createTextTrie( charFreq );
+	expect( expectedTextTrie ).toEqual( textTrie );
 } );

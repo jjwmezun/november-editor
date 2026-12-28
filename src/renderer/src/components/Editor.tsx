@@ -164,6 +164,7 @@ const generateExportData = async (
 	palettes: PaletteSystem,
 	graphics: Graphics,
 	overworld: Overworld,
+	text: Text,
 ): Promise<DataView> => {
 	const tableOfContents : ByteBlock[] = [];
 	let saveData: ByteBlock[] = [];
@@ -317,6 +318,8 @@ const generateExportData = async (
 		// Encode overworld event data.
 		saveData = saveData.concat( event.encode( overworld.getMapsList(), overworld.getEventsList().getEvents() ) );
 	} );
+
+	saveData = saveData.concat( text.encodeCharacters() );
 
 	// Shift TOC pointers to account for the TOC itself, which is stored at the start o’ the file.
 	// We skip the 1st 2 entries, because they are palette name counts, not pointers.
@@ -953,10 +956,10 @@ const Editor = (): ReactElement => {
 				} );
 		};
 		const onExport = () => {
-			if ( graphics === null || levels === null || palettes === null || overworld === null ) {
+			if ( graphics === null || levels === null || palettes === null || overworld === null || text === null ) {
 				return;
 			}
-			generateExportData( levels, palettes, graphics, overworld ).then( dataView => {
+			generateExportData( levels, palettes, graphics, overworld, text ).then( dataView => {
 				window.electronAPI.export( dataView );
 			} );
 		};

@@ -23,7 +23,7 @@ const TextCharacterEditor = ( props: TextCharacterEditorProps ) => {
 		.getY() * 64 + text.getCharacter( selectedCharacter ).getX();
 
 	const generateCharacterUpdater = ( index: number ) => ( e: React.ChangeEvent<HTMLInputElement> ) => {
-		const value = e.target.value;
+		const value = e.target.value.toUpperCase();
 		setText( text.updateCharacter( index, value ) );
 	};
 
@@ -36,8 +36,6 @@ const TextCharacterEditor = ( props: TextCharacterEditorProps ) => {
 		const y = Math.floor( i / 64 );
 		setText( text.setCharacterX( selectedCharacter, x ).setCharacterY( selectedCharacter, y ) );
 	};
-
-	console.log( selectedCharacter );
 
 	return <div>
 		<h2>Character Editor</h2>

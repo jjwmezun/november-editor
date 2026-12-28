@@ -65,6 +65,14 @@ interface CharacterEntry {
 	getY: () => number,
 }
 
+interface CharFreq {
+	character: string;
+	index: number;
+	count: number;
+	x: number;
+	y: number;
+}
+
 interface CharItem {
 	char: string,
 	code: string,
@@ -811,6 +819,7 @@ interface Text {
 	addLevelMessage: () => Text,
 	addPaletteNameMain: () => Text,
 	addPaletteNameOverworld: () => Text,
+	encodeCharacters: () => readonly ByteBlock[],
 	getCharacter: ( index: number ) => CharacterEntry,
 	getCharacterList: () => readonly CharacterEntry[],
 	getGeneralList: () => readonly TextGeneralEntry[],
@@ -876,10 +885,12 @@ interface TextPalettes {
 }
 
 interface TextTrie {
-	char: string | null,
+	character: string | null,
 	frequency: number,
 	children: TextTrie[] | null,
-	code?: number[],
+	code: number[],
+	x: number,
+	y: number,
 }
 
 interface TileEditorProps {
@@ -964,6 +975,7 @@ export {
 	ByteBlock,
 	ByteBlockRef,
 	CharacterEntry,
+	CharFreq,
 	CharItem,
 	Color,
 	ColorValue,

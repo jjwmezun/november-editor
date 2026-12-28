@@ -1,1393 +1,17 @@
 import { levelCount } from "./constants";
-import { ByteBlock, CharacterEntry, CharItem, DecodedTextData, PaletteSystem, Text, TextGeneralEntry, TextGeneralKey, TextGoalEntry, TextGoalKey, TextPalettes, TextTrie } from "./types";
-
-/* eslint max-len: "off" */
-const trie: TextTrie = Object.freeze( {
-	char: null,
-	frequency: 10211,
-	children: [
-		{
-			char: null,
-			frequency: 4189,
-			children: [
-				{
-					char: null,
-					frequency: 1978,
-					children: [
-						{
-							char: null,
-							frequency: 966,
-							children: [
-								{
-									char: `R`,
-									frequency: 482,
-									children: null,
-									code: [
-										0,
-										0,
-										0,
-										0,
-									],
-								},
-								{
-									char: `I`,
-									frequency: 484,
-									children: null,
-									code: [
-										0,
-										0,
-										0,
-										1,
-									],
-								},
-							],
-						},
-						{
-							char: null,
-							frequency: 1012,
-							children: [
-								{
-									char: `N`,
-									frequency: 502,
-									children: null,
-									code: [
-										0,
-										0,
-										1,
-										0,
-									],
-								},
-								{
-									char: null,
-									frequency: 510,
-									children: [
-										{
-											char: null,
-											frequency: 252,
-											children: [
-												{
-													char: null,
-													frequency: 125,
-													children: [
-														{
-															char: `V`,
-															frequency: 62,
-															children: null,
-															code: [
-																0,
-																0,
-																1,
-																1,
-																0,
-																0,
-																0,
-															],
-														},
-														{
-															char: null,
-															frequency: 63,
-															children: [
-																{
-																	char: null,
-																	frequency: 31,
-																	children: [
-																		{
-																			char: `@`,
-																			frequency: 15,
-																			children: null,
-																			code: [
-																				0,
-																				0,
-																				1,
-																				1,
-																				0,
-																				0,
-																				1,
-																				0,
-																				0,
-																			],
-																		},
-																		{
-																			char: `\n`,
-																			frequency: 16,
-																			children: null,
-																			code: [
-																				0,
-																				0,
-																				1,
-																				1,
-																				0,
-																				0,
-																				1,
-																				0,
-																				1,
-																			],
-																		},
-																	],
-																},
-																{
-																	char: `1`,
-																	frequency: 32,
-																	children: null,
-																	code: [
-																		0,
-																		0,
-																		1,
-																		1,
-																		0,
-																		0,
-																		1,
-																		1,
-																	],
-																},
-															],
-														},
-													],
-												},
-												{
-													char: `F`,
-													frequency: 127,
-													children: null,
-													code: [
-														0,
-														0,
-														1,
-														1,
-														0,
-														1,
-													],
-												},
-											],
-										},
-										{
-											char: `D`,
-											frequency: 258,
-											children: null,
-											code: [
-												0,
-												0,
-												1,
-												1,
-												1,
-											],
-										},
-									],
-								},
-							],
-						},
-					],
-				},
-				{
-					char: null,
-					frequency: 2211,
-					children: [
-						{
-							char: null,
-							frequency: 1067,
-							children: [
-								{
-									char: null,
-									frequency: 530,
-									children: [
-										{
-											char: `TERMINAL`,
-											frequency: 259,
-											children: null,
-											code: [
-												0,
-												1,
-												0,
-												0,
-												0,
-											],
-										},
-										{
-											char: `C`,
-											frequency: 271,
-											children: null,
-											code: [
-												0,
-												1,
-												0,
-												0,
-												1,
-											],
-										},
-									],
-								},
-								{
-									char: `S`,
-									frequency: 537,
-									children: null,
-									code: [
-										0,
-										1,
-										0,
-										1,
-									],
-								},
-							],
-						},
-						{
-							char: null,
-							frequency: 1144,
-							children: [
-								{
-									char: null,
-									frequency: 564,
-									children: [
-										{
-											char: null,
-											frequency: 276,
-											children: [
-												{
-													char: null,
-													frequency: 135,
-													children: [
-														{
-															char: null,
-															frequency: 64,
-															children: [
-																{
-																	char: `&`,
-																	frequency: 32,
-																	children: null,
-																	code: [
-																		0,
-																		1,
-																		1,
-																		0,
-																		0,
-																		0,
-																		0,
-																		0,
-																	],
-																},
-																{
-																	char: null,
-																	frequency: 32,
-																	children: [
-																		{
-																			char: `X`,
-																			frequency: 16,
-																			children: null,
-																			code: [
-																				0,
-																				1,
-																				1,
-																				0,
-																				0,
-																				0,
-																				0,
-																				1,
-																				0,
-																			],
-																		},
-																		{
-																			char: null,
-																			frequency: 16,
-																			children: [
-																				{
-																					char: null,
-																					frequency: 8,
-																					children: [
-																						{
-																							char: `6`,
-																							frequency: 4,
-																							children: null,
-																							code: [
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																							],
-																						},
-																						{
-																							char: `8`,
-																							frequency: 4,
-																							children: null,
-																							code: [
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								1,
-																							],
-																						},
-																					],
-																				},
-																				{
-																					char: null,
-																					frequency: 8,
-																					children: [
-																						{
-																							char: `—`,
-																							frequency: 4,
-																							children: null,
-																							code: [
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								1,
-																								0,
-																							],
-																						},
-																						{
-																							char: null,
-																							frequency: 4,
-																							children: [
-																								{
-																									char: `7`,
-																									frequency: 2,
-																									children: null,
-																									code: [
-																										0,
-																										1,
-																										1,
-																										0,
-																										0,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										1,
-																										0,
-																									],
-																								},
-																								{
-																									char: null,
-																									frequency: 2,
-																									children: [
-																										{
-																											char: `$`,
-																											frequency: 1,
-																											children: null,
-																											code: [
-																												0,
-																												1,
-																												1,
-																												0,
-																												0,
-																												0,
-																												0,
-																												1,
-																												1,
-																												1,
-																												1,
-																												1,
-																												0,
-																											],
-																										},
-																										{
-																											char: `™`,
-																											frequency: 1,
-																											children: null,
-																											code: [
-																												0,
-																												1,
-																												1,
-																												0,
-																												0,
-																												0,
-																												0,
-																												1,
-																												1,
-																												1,
-																												1,
-																												1,
-																												1,
-																											],
-																										},
-																									],
-																								},
-																							],
-																						},
-																					],
-																				},
-																			],
-																		},
-																	],
-																},
-															],
-														},
-														{
-															char: null,
-															frequency: 71,
-															children: [
-																{
-																	char: `-`,
-																	frequency: 34,
-																	children: null,
-																	code: [
-																		0,
-																		1,
-																		1,
-																		0,
-																		0,
-																		0,
-																		1,
-																		0,
-																	],
-																},
-																{
-																	char: null,
-																	frequency: 37,
-																	children: [
-																		{
-																			char: `Z`,
-																			frequency: 17,
-																			children: null,
-																			code: [
-																				0,
-																				1,
-																				1,
-																				0,
-																				0,
-																				0,
-																				1,
-																				1,
-																				0,
-																			],
-																		},
-																		{
-																			char: `0`,
-																			frequency: 20,
-																			children: null,
-																			code: [
-																				0,
-																				1,
-																				1,
-																				0,
-																				0,
-																				0,
-																				1,
-																				1,
-																				1,
-																			],
-																		},
-																	],
-																},
-															],
-														},
-													],
-												},
-												{
-													char: `B`,
-													frequency: 141,
-													children: null,
-													code: [
-														0,
-														1,
-														1,
-														0,
-														0,
-														1,
-													],
-												},
-											],
-										},
-										{
-											char: `U`,
-											frequency: 288,
-											children: null,
-											code: [
-												0,
-												1,
-												1,
-												0,
-												1,
-											],
-										},
-									],
-								},
-								{
-									char: `A`,
-									frequency: 580,
-									children: null,
-									code: [
-										0,
-										1,
-										1,
-										1,
-									],
-								},
-							],
-						},
-					],
-				},
-			],
-		},
-		{
-			char: null,
-			frequency: 6022,
-			children: [
-				{
-					char: null,
-					frequency: 2783,
-					children: [
-						{
-							char: null,
-							frequency: 1330,
-							children: [
-								{
-									char: `T`,
-									frequency: 663,
-									children: null,
-									code: [
-										1,
-										0,
-										0,
-										0,
-									],
-								},
-								{
-									char: `O`,
-									frequency: 667,
-									children: null,
-									code: [
-										1,
-										0,
-										0,
-										1,
-									],
-								},
-							],
-						},
-						{
-							char: ` `,
-							frequency: 1453,
-							children: null,
-							code: [
-								1,
-								0,
-								1,
-							],
-						},
-					],
-				},
-				{
-					char: null,
-					frequency: 3239,
-					children: [
-						{
-							char: null,
-							frequency: 1491,
-							children: [
-								{
-									char: null,
-									frequency: 694,
-									children: [
-										{
-											char: null,
-											frequency: 322,
-											children: [
-												{
-													char: `W`,
-													frequency: 156,
-													children: null,
-													code: [
-														1,
-														1,
-														0,
-														0,
-														0,
-														0,
-													],
-												},
-												{
-													char: null,
-													frequency: 166,
-													children: [
-														{
-															char: `.`,
-															frequency: 83,
-															children: null,
-															code: [
-																1,
-																1,
-																0,
-																0,
-																0,
-																1,
-																0,
-															],
-														},
-														{
-															char: null,
-															frequency: 83,
-															children: [
-																{
-																	char: null,
-																	frequency: 40,
-																	children: [
-																		{
-																			char: null,
-																			frequency: 20,
-																			children: [
-																				{
-																					char: `2`,
-																					frequency: 10,
-																					children: null,
-																					code: [
-																						1,
-																						1,
-																						0,
-																						0,
-																						0,
-																						1,
-																						1,
-																						0,
-																						0,
-																						0,
-																					],
-																				},
-																				{
-																					char: null,
-																					frequency: 10,
-																					children: [
-																						{
-																							char: `3`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																								1,
-																								0,
-																							],
-																						},
-																						{
-																							char: `9`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								0,
-																								1,
-																								1,
-																							],
-																						},
-																					],
-																				},
-																			],
-																		},
-																		{
-																			char: null,
-																			frequency: 20,
-																			children: [
-																				{
-																					char: null,
-																					frequency: 10,
-																					children: [
-																						{
-																							char: `Q`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								1,
-																								0,
-																								0,
-																							],
-																						},
-																						{
-																							char: `…`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								1,
-																								0,
-																								1,
-																							],
-																						},
-																					],
-																				},
-																				{
-																					char: null,
-																					frequency: 10,
-																					children: [
-																						{
-																							char: `“`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								1,
-																								1,
-																								0,
-																							],
-																						},
-																						{
-																							char: `”`,
-																							frequency: 5,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								0,
-																								1,
-																								1,
-																								0,
-																								1,
-																								1,
-																								1,
-																							],
-																						},
-																					],
-																				},
-																			],
-																		},
-																	],
-																},
-																{
-																	char: `,`,
-																	frequency: 43,
-																	children: null,
-																	code: [
-																		1,
-																		1,
-																		0,
-																		0,
-																		0,
-																		1,
-																		1,
-																		1,
-																	],
-																},
-															],
-														},
-													],
-												},
-											],
-										},
-										{
-											char: null,
-											frequency: 372,
-											children: [
-												{
-													char: `G`,
-													frequency: 185,
-													children: null,
-													code: [
-														1,
-														1,
-														0,
-														0,
-														1,
-														0,
-													],
-												},
-												{
-													char: null,
-													frequency: 187,
-													children: [
-														{
-															char: null,
-															frequency: 92,
-															children: [
-																{
-																	char: `¡`,
-																	frequency: 46,
-																	children: null,
-																	code: [
-																		1,
-																		1,
-																		0,
-																		0,
-																		1,
-																		1,
-																		0,
-																		0,
-																	],
-																},
-																{
-																	char: `!`,
-																	frequency: 46,
-																	children: null,
-																	code: [
-																		1,
-																		1,
-																		0,
-																		0,
-																		1,
-																		1,
-																		0,
-																		1,
-																	],
-																},
-															],
-														},
-														{
-															char: null,
-															frequency: 95,
-															children: [
-																{
-																	char: null,
-																	frequency: 46,
-																	children: [
-																		{
-																			char: null,
-																			frequency: 22,
-																			children: [
-																				{
-																					char: `5`,
-																					frequency: 11,
-																					children: null,
-																					code: [
-																						1,
-																						1,
-																						0,
-																						0,
-																						1,
-																						1,
-																						1,
-																						0,
-																						0,
-																						0,
-																					],
-																				},
-																				{
-																					char: null,
-																					frequency: 11,
-																					children: [
-																						{
-																							char: null,
-																							frequency: 5,
-																							children: [
-																								{
-																									char: null,
-																									frequency: 2,
-																									children: [
-																										{
-																											char: `+`,
-																											frequency: 1,
-																											children: null,
-																											code: [
-																												1,
-																												1,
-																												0,
-																												0,
-																												1,
-																												1,
-																												1,
-																												0,
-																												0,
-																												1,
-																												0,
-																												0,
-																												0,
-																											],
-																										},
-																										{
-																											char: `=`,
-																											frequency: 1,
-																											children: null,
-																											code: [
-																												1,
-																												1,
-																												0,
-																												0,
-																												1,
-																												1,
-																												1,
-																												0,
-																												0,
-																												1,
-																												0,
-																												0,
-																												1,
-																											],
-																										},
-																									],
-																								},
-																								{
-																									char: `4`,
-																									frequency: 3,
-																									children: null,
-																									code: [
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										0,
-																										1,
-																									],
-																								},
-																							],
-																						},
-																						{
-																							char: `%`,
-																							frequency: 6,
-																							children: null,
-																							code: [
-																								1,
-																								1,
-																								0,
-																								0,
-																								1,
-																								1,
-																								1,
-																								0,
-																								0,
-																								1,
-																								1,
-																							],
-																						},
-																					],
-																				},
-																			],
-																		},
-																		{
-																			char: `J`,
-																			frequency: 24,
-																			children: null,
-																			code: [
-																				1,
-																				1,
-																				0,
-																				0,
-																				1,
-																				1,
-																				1,
-																				0,
-																				1,
-																			],
-																		},
-																	],
-																},
-																{
-																	char: null,
-																	frequency: 49,
-																	children: [
-																		{
-																			char: null,
-																			frequency: 24,
-																			children: [
-																				{
-																					char: `#`,
-																					frequency: 12,
-																					children: null,
-																					code: [
-																						1,
-																						1,
-																						0,
-																						0,
-																						1,
-																						1,
-																						1,
-																						1,
-																						0,
-																						0,
-																					],
-																				},
-																				{
-																					char: null,
-																					frequency: 12,
-																					children: [
-																						{
-																							char: null,
-																							frequency: 6,
-																							children: [
-																								{
-																									char: `/`,
-																									frequency: 3,
-																									children: null,
-																									code: [
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										1,
-																										0,
-																										1,
-																										0,
-																										0,
-																									],
-																								},
-																								{
-																									char: `₧`,
-																									frequency: 3,
-																									children: null,
-																									code: [
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										1,
-																										0,
-																										1,
-																										0,
-																										1,
-																									],
-																								},
-																							],
-																						},
-																						{
-																							char: null,
-																							frequency: 6,
-																							children: [
-																								{
-																									char: `¿`,
-																									frequency: 3,
-																									children: null,
-																									code: [
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										1,
-																										0,
-																										1,
-																										1,
-																										0,
-																									],
-																								},
-																								{
-																									char: `?`,
-																									frequency: 3,
-																									children: null,
-																									code: [
-																										1,
-																										1,
-																										0,
-																										0,
-																										1,
-																										1,
-																										1,
-																										1,
-																										0,
-																										1,
-																										1,
-																										1,
-																									],
-																								},
-																							],
-																						},
-																					],
-																				},
-																			],
-																		},
-																		{
-																			char: `:`,
-																			frequency: 25,
-																			children: null,
-																			code: [
-																				1,
-																				1,
-																				0,
-																				0,
-																				1,
-																				1,
-																				1,
-																				1,
-																				1,
-																			],
-																		},
-																	],
-																},
-															],
-														},
-													],
-												},
-											],
-										},
-									],
-								},
-								{
-									char: null,
-									frequency: 797,
-									children: [
-										{
-											char: `L`,
-											frequency: 387,
-											children: null,
-											code: [
-												1,
-												1,
-												0,
-												1,
-												0,
-											],
-										},
-										{
-											char: `H`,
-											frequency: 410,
-											children: null,
-											code: [
-												1,
-												1,
-												0,
-												1,
-												1,
-											],
-										},
-									],
-								},
-							],
-						},
-						{
-							char: null,
-							frequency: 1748,
-							children: [
-								{
-									char: null,
-									frequency: 846,
-									children: [
-										{
-											char: null,
-											frequency: 413,
-											children: [
-												{
-													char: `P`,
-													frequency: 206,
-													children: null,
-													code: [
-														1,
-														1,
-														1,
-														0,
-														0,
-														0,
-													],
-												},
-												{
-													char: `Y`,
-													frequency: 207,
-													children: null,
-													code: [
-														1,
-														1,
-														1,
-														0,
-														0,
-														1,
-													],
-												},
-											],
-										},
-										{
-											char: null,
-											frequency: 433,
-											children: [
-												{
-													char: `M`,
-													frequency: 212,
-													children: null,
-													code: [
-														1,
-														1,
-														1,
-														0,
-														1,
-														0,
-													],
-												},
-												{
-													char: null,
-													frequency: 221,
-													children: [
-														{
-															char: `K`,
-															frequency: 103,
-															children: null,
-															code: [
-																1,
-																1,
-																1,
-																0,
-																1,
-																1,
-																0,
-															],
-														},
-														{
-															char: `’`,
-															frequency: 118,
-															children: null,
-															code: [
-																1,
-																1,
-																1,
-																0,
-																1,
-																1,
-																1,
-															],
-														},
-													],
-												},
-											],
-										},
-									],
-								},
-								{
-									char: `E`,
-									frequency: 902,
-									children: null,
-									code: [
-										1,
-										1,
-										1,
-										1,
-									],
-								},
-							],
-						},
-					],
-				},
-			],
-		},
-	],
-} );
-
-const generateCodeList = ( trie: TextTrie ): CharItem[] => {
-	if ( trie.children ) {
-		return trie.children.map( child => generateCodeList( child ) ).flat( 1 );
-	} else {
-		if ( trie.char === null || trie.code === undefined ) {
-			throw new Error( `Trie node has no code.` );
-		}
-		return [ { char: trie.char, code: trie.code.join( `` ) } ];
-	}
-};
-
-const codeList: CharItem[] = generateCodeList( trie )
-	.sort( ( a, b ) => a.code.length - b.code.length );
-
-const codeMap = {};
-codeList.forEach( ( { char, code } ) => {
-	codeMap[ char ] = code;
-} );
-
-export const encodeText = ( text: string ): ByteBlock[] => {
-	const list: string[] = [ ...text.toUpperCase(), `TERMINAL` ].map( char => codeMap[ char ].split( `` ) ).flat( Infinity );
-
-	// Pad out bits to fill bytes.
-	while ( list.length % 8 !== 0 ) {
-		list.push( `0` );
-	}
-
-	const byteList: ByteBlock[] = [];
-	while ( list.length ) {
-		byteList.push( {
-			type: `Uint8`,
-			value: parseInt( list.splice( 0, 8 ).join( `` ), 2 ),
-		} );
-	}
-
-	return byteList;
-};
-
-export const decodeText = ( bytes: Uint8Array ): DecodedTextData => {
-	let bytesUsed = 1;
-	const decodePiece = ( innerTrie, bitList ) => {
-		if ( innerTrie?.children === undefined ) {
-			throw new Error( `No character.` );
-		}
-		if ( innerTrie?.children !== null ) {
-			if ( bitList.head.length === 0 ) {
-				bitList.head = bitList.tail.shift().toString( 2 ).padStart( 8, `0` ).split( `` );
-				++bytesUsed;
-			}
-			const n = bitList.head.shift();
-			return decodePiece( innerTrie.children[ n ], bitList );
-		} else {
-			if ( innerTrie.char === `TERMINAL` ) {
-				return ``;
-			} else {
-				return innerTrie.char + decodePiece( trie, bitList );
-			}
-		}
-	};
-
-	if ( bytes.length < 1 ) {
-		throw new Error( `No bytes to decode.` );
-	}
-
-	const bits = {
-		head: bytes[ 0 ].toString( 2 ).padStart( 8, `0` ).split( `` ),
-		tail: [ ...bytes.slice( 1 ) ],
-	};
-	const text = decodePiece( trie, bits );
-	return {
-		text,
-		bytesUsed,
-		remainingBytes: new Uint8Array( bytes.slice( bytesUsed ) ),
-	};
-};
+import {
+	ByteBlock,
+	CharacterEntry,
+	CharFreq,
+	PaletteSystem,
+	Text,
+	TextGeneralEntry,
+	TextGeneralKey,
+	TextGoalEntry,
+	TextGoalKey,
+	TextPalettes,
+	TextTrie,
+} from "./types";
 
 export const createBlankGeneralTextEntry = ( key: TextGeneralKey, title: string, value: string ): TextGeneralEntry => {
 	return Object.freeze( {
@@ -1463,7 +87,11 @@ export const createBlankText = ( palettes: PaletteSystem ): Text => {
 	);
 };
 
-const createNewCharacter = ( character: string, x: number = 0, y: number = 0 ): CharacterEntry => Object.freeze( {
+export const createNewCharacter = (
+	character: string,
+	x: number = 0,
+	y: number = 0,
+): CharacterEntry => Object.freeze( {
 	getCharacter: () => character,
 	getX: () => x,
 	getY: () => y,
@@ -1481,6 +109,158 @@ const defaultCharacters: CharacterEntry[] = [
 	createNewCharacter( `8`, 8, 0 ),
 	createNewCharacter( `9`, 9, 0 ),
 ];
+
+export const addCodesToTrie = ( trie: TextTrie, code: number[] = [] ): TextTrie => {
+	trie.code = code;
+	if ( Array.isArray( trie.children ) ) {
+		trie.children = trie.children.map( ( child: TextTrie, index: number ) => {
+			return addCodesToTrie( child, code.concat( index ) );
+		} );
+	}
+	return trie;
+};
+
+export const calcCharFrequency = (
+	charList: number[],
+	chars: readonly CharacterEntry[],
+): readonly CharFreq[] => {
+	const freqMap: Record<number, number> = {};
+	charList.forEach( ( index: number ) => {
+		if ( index in freqMap ) {
+			freqMap[ index ]++;
+		} else {
+			freqMap[ index ] = 1;
+		}
+	} );
+
+	const freq = [];
+	for ( const key in freqMap ) {
+		const keyIndex = parseInt( key );
+		if ( keyIndex >= 0 && keyIndex < chars.length ) {
+			freq.push( {
+				character: chars[ keyIndex ].getCharacter(),
+				count: freqMap[ key ],
+				index: keyIndex,
+				x: chars[ keyIndex ].getX(),
+				y: chars[ keyIndex ].getY(),
+			} );
+		}
+	}
+	if ( -1 in freqMap ) {
+		freq.push( {
+			character: ``,
+			count: freqMap[ -1 ],
+			index: -1,
+			x: 63,
+			y: 127,
+		} );
+	}
+	if ( -2 in freqMap ) {
+		freq.push( {
+			character: `\0`,
+			count: freqMap[ -2 ],
+			index: -2,
+			x: 0,
+			y: 0,
+		} );
+	}
+
+	freq.sort( ( a, b ) => b.count - a.count );
+
+	return Object.freeze( freq );
+};
+
+export const createTextTrie = ( charFreq: readonly CharFreq[] ) : TextTrie => {
+	// Convert the character frequency list into an array of TextTrie nodes.
+	const chars : TextTrie[] = charFreq.map( ( char: CharFreq ) : TextTrie => ( {
+		character: char.character,
+		children: null,
+		code: [],
+		frequency: char.count,
+		x: char.x,
+		y: char.y,
+	} ) );
+
+	// While there are mo’ than 2 nodes in the array,
+	// pop out the 2 nodes with the lowest frequency
+	// & join into a new parent node,
+	// which should be pushed back onto the list.
+	//
+	// The list should then be resorted from highest to lowest frequency.
+	while ( chars.length > 2 ) {
+		const charA = chars.pop();
+		const charB = chars.pop();
+
+		if ( charA === undefined || charB === undefined ) {
+			throw new Error( `Unexpected undefined character while creating text trie.` );
+		}
+
+		const parent = {
+			character: null,
+			children: [
+				charB,
+				charA,
+			],
+			code: [],
+			frequency: charA.frequency + charB.frequency,
+			x: 0,
+			y: 0,
+		};
+
+		chars.push( parent );
+
+		chars.sort( ( a, b ) => b.frequency - a.frequency );
+	}
+
+	// When there are only 2 chars left in the array,
+	// create a new root node with these 2 chars as children
+	// & add codes to the trie recursively.
+	const out = Object.freeze( addCodesToTrie( {
+		character: null,
+		children: chars,
+		code: [],
+		frequency: chars.reduce( ( acc, char ) => acc + char.frequency, 0 ),
+		x: 0,
+		y: 0,
+	} ) );
+
+	return out;
+};
+
+export const getStringChars = ( text: string, chars: readonly CharacterEntry[] ): number[] => {
+	// Order chars so longest chars come 1st to make this search greedy.
+	const orderedChars = [ ...chars ].sort(
+		( a: CharacterEntry, b: CharacterEntry ) => b.getCharacter().length - a.getCharacter().length,
+	);
+
+	const result: number[] = [];
+
+	// Loop thru text, checking chars from longest to shortest for 1st match.
+	// If there is a match, add the index o’ the character to the result
+	// & move the pointer forward by the length o’ the matched character.
+	// Otherwise, add -1 to the result & move the pointer forward by 1.
+	let i = 0;
+	while ( i < text.length ) {
+		const t = text.substring( i );
+		let matched = false;
+		for ( let j = 0; j < orderedChars.length; j++ ) {
+			const char = orderedChars[ j ];
+			if ( t.startsWith( char.getCharacter() ) ) {
+				result.push( chars.indexOf( char ) );
+				i += char.getCharacter().length;
+				matched = true;
+				break;
+			}
+		}
+		if ( ! matched ) {
+			const value = t.charCodeAt( 0 ) === `\0`.charCodeAt( 0 ) ? -2 : -1;
+			result.push( value );
+			i++;
+		}
+	}
+
+	return result;
+};
 
 export const createText = (
 	paletteNames: TextPalettes,
@@ -1513,6 +293,26 @@ export const createText = (
 		addPaletteNameOverworld: () => {
 			paletteNames.overworld.push( `GRAYSCALE` );
 			return createText( paletteNames, general, goals, levelNames, levelMessages, characters );
+		},
+		encodeCharacters: () => {
+			const bytes : ByteBlock[] = [];
+
+			const allStrings = [
+				...paletteNames.main,
+				...paletteNames.overworld,
+				...Object.values( general ),
+				...Object.values( goals ),
+				...levelNames,
+				...levelMessages,
+			];
+
+			const stringChars = getStringChars( allStrings.join( `` ), characters );
+
+			const frequencies = calcCharFrequency( stringChars, characters );
+
+			console.log( frequencies );
+
+			return bytes;
 		},
 		getCharacter: ( index: number ) => characters[ index ],
 		getCharacterList: () => characters,
@@ -1632,7 +432,9 @@ export const createTextFromJSON = ( data: Record<string, unknown>, palettes: Pal
 	}
 
 	if ( data.paletteNames.overworld.length !== palettes.overworld.getLength() ) {
-		throw new Error( `Loaded text data incorrect: o’erworld palette names count doesn’t match o’erworld palette count.` );
+		throw new Error(
+			`Loaded text data incorrect: o’erworld palette names count doesn’t match o’erworld palette count.`,
+		);
 	}
 
 	if ( ! ( `characters` in data ) || ! Array.isArray( data.characters ) ) {
