@@ -1,14 +1,17 @@
+import { getBitsFromByte, getTotalBytes } from "./bytes";
 import { levelCount } from "./constants";
 import {
 	ByteBlock,
 	CharacterEntry,
 	CharFreq,
+	DataType,
 	PaletteSystem,
 	Text,
 	TextGeneralEntry,
 	TextGeneralKey,
 	TextGoalEntry,
 	TextGoalKey,
+	TextNode,
 	TextPalettes,
 	TextTrie,
 } from "./types";
@@ -110,6 +113,7 @@ const defaultCharacters: CharacterEntry[] = [
 	createNewCharacter( `9`, 9, 0 ),
 ];
 
+// Recursively scans thru trie & generates list o’ bits based on where node is in the trie.
 export const addCodesToTrie = ( trie: TextTrie, code: number[] = [] ): TextTrie => {
 	trie.code = code;
 	if ( Array.isArray( trie.children ) ) {
@@ -120,10 +124,13 @@ export const addCodesToTrie = ( trie: TextTrie, code: number[] = [] ): TextTrie 
 	return trie;
 };
 
+// Generates list o’ character entries with their info & frequency counts,
+// ordered from most to least frequent.
 export const calcCharFrequency = (
 	charList: number[],
 	chars: readonly CharacterEntry[],
 ): readonly CharFreq[] => {
+	// Generate map with frequencies for each character in charList.
 	const freqMap: Record<number, number> = {};
 	charList.forEach( ( index: number ) => {
 		if ( index in freqMap ) {
@@ -134,6 +141,8 @@ export const calcCharFrequency = (
 	} );
 
 	const freq = [];
+
+	// Add frequency entry for each key in the charList in the freqMap.
 	for ( const key in freqMap ) {
 		const keyIndex = parseInt( key );
 		if ( keyIndex >= 0 && keyIndex < chars.length ) {
@@ -146,30 +155,70 @@ export const calcCharFrequency = (
 			} );
 		}
 	}
+
+	// If there are -1 invalid characters in the freqMap,
+	// add hardcoded entry for invalid character.
 	if ( -1 in freqMap ) {
 		freq.push( {
-			character: ``,
+			character: `�`,
 			count: freqMap[ -1 ],
 			index: -1,
 			x: 63,
 			y: 127,
 		} );
 	}
-	if ( -2 in freqMap ) {
-		freq.push( {
-			character: `\0`,
-			count: freqMap[ -2 ],
-			index: -2,
-			x: 0,
-			y: 0,
-		} );
+
+	// Many parts o’ this code won’t work without terminator character,
+	// so throw an error if 1 is somehow missing.
+	if ( ! ( -2 in freqMap ) ) {
+		throw new Error( `Missing terminator character in frequency map.` );
 	}
 
+	// Add hardcoded terminator entry for -2.
+	freq.push( {
+		character: `\0`,
+		count: freqMap[ -2 ],
+		index: -2,
+		x: 0,
+		y: 0,
+	} );
+
+	// Sort the frequency list from most to least frequent.
 	freq.sort( ( a, b ) => b.count - a.count );
 
 	return Object.freeze( freq );
 };
 
+// Generates flat array o’ nodes with indices for addressing children
+// from hierarchical trie structure.
+export const createFlatTextTrie = ( trie: TextTrie ): readonly TextNode[] => {
+	// If leaf node without children, just return list with own data.
+	if ( trie.children === null ) {
+		return [ {
+			character: trie.character,
+			frequency: trie.frequency,
+			code: trie.code,
+			x: trie.x,
+			y: trie.y,
+		} ];
+	}
+
+	// Otherwise, return list with own data & data o’ children.
+	const flat: TextNode[] = [ {
+		character: trie.character,
+		frequency: trie.frequency,
+		code: trie.code,
+		x: trie.x,
+		y: trie.y,
+	} ];
+	for ( const child of trie.children ) {
+		flat.push( ...createFlatTextTrie( child ) );
+	}
+	return flat;
+};
+
+// Generates Huffman coding trie from character frequency list,
+// with the most frequent nodes closest to the root.
 export const createTextTrie = ( charFreq: readonly CharFreq[] ) : TextTrie => {
 	// Convert the character frequency list into an array of TextTrie nodes.
 	const chars : TextTrie[] = charFreq.map( ( char: CharFreq ) : TextTrie => ( {
@@ -227,6 +276,162 @@ export const createTextTrie = ( charFreq: readonly CharFreq[] ) : TextTrie => {
 	return out;
 };
 
+// Transforms flat list o’ trie node data in list o’ byte blocks.
+export const generateTrieBytes = ( flatTrie: readonly TextNode[] ): readonly ByteBlock[] => {
+	// Init list with a placeholder for the character offset.
+	const list : ByteBlock[] = [
+		{ type: DataType.Uint16, value: 0 },
+	];
+	const charMap : Record<string, number> = {};
+
+	// For e’ery valid character, add to character list in the trie bytes
+	// & add offset to charMap for easy reference later.
+	let charOffset = getTotalBytes( list );
+	for ( const node of flatTrie ) {
+		if ( node.character !== null ) {
+			charMap[ node.character ] = charOffset;
+
+			// Loop thru character codes & add to bytes.
+			for ( let i = 0; i < node.character.length; i++ ) {
+				list.push( { type: DataType.Uint16, value: node.character.charCodeAt( i ) } );
+			}
+
+			// Add terminator to bytes.
+			list.push( { type: DataType.Uint16, value: 0 } );
+
+			charOffset = getTotalBytes( list );
+		}
+	}
+
+	// Now that character bytes are done, we can set the character offset at the beginning of the list
+	// so we have easy access to the trie.
+	list[ 0 ].value = getTotalBytes( list );
+
+	for ( const node of flatTrie ) {
+		// Use code to recursively search for node index for children if they exist.
+		// If they don’t exist, just use 0.
+		let childA = 0;
+		let childB = 0;
+		if ( node.character === null ) {
+			const aTest = [ ...node.code, 0 ];
+			const aIndex = flatTrie.findIndex( n => n.code.join( `` ) === aTest.join( `` ) );
+			childA = aIndex;
+			const bTest = [ ...node.code, 1 ];
+			const bIndex = flatTrie.findIndex( n => n.code.join( `` ) === bTest.join( `` ) );
+			childB = bIndex;
+		}
+
+		// Pull character offset from charMap.
+		const characterIndex = node.character === null ? 0 : charMap[ node.character ];
+		list.push( { type: DataType.Uint16, value: characterIndex } );
+
+		list.push( { type: DataType.Uint16, value: childA } );
+		list.push( { type: DataType.Uint16, value: childB } );
+		list.push( { type: DataType.Uint8, value: node.x } );
+		list.push( { type: DataType.Uint8, value: node.y } );
+	}
+	return Object.freeze( list );
+};
+
+export const getCharacterFromBits = ( trieBytes: readonly ByteBlock[], bits: number[] ): string => {
+	// Jump to start o’ trie data.
+	// ( Note: dividing by 2 because value is in bytes, but character list is in Uint16, which is twice as large ).
+	const offset = Math.floor( trieBytes[ 0 ].value / 2 );
+
+	// Loop thru bits till we find the character node.
+	const index = bits.reduce( ( acc, bit ) => {
+		const childA = trieBytes[ offset + acc * 5 + 1 ].value;
+		const childB = trieBytes[ offset + acc * 5 + 2 ].value;
+		return bit === 0 ? childA : childB;
+	}, 0 );
+
+	// Jump to start o’ character from trie node’s character offset,
+	// divided by 2, as offset is in bytes & character list here is in Uint16, twice as big.
+	let charIndex = Math.floor( trieBytes[ offset + index * 5 ].value / 2 );
+	let char = ``;
+
+	// If 1st character is a terminator, then this is specifically the terminator character
+	// & we should return that.
+	if ( trieBytes[ charIndex ].value === 0 ) {
+		return `\0`;
+	}
+
+	// From offset, read characters until we hit a null terminator ( value 0 ).
+	while ( trieBytes[ charIndex ].value !== 0 ) {
+		char += String.fromCharCode( trieBytes[ charIndex++ ].value );
+	}
+
+	return char;
+};
+
+// Reads & decompresses string from list o’ bytes, ending @ terminator.
+//
+// Throws an error if the bytes are exhausted before reaching terminator.
+export const getStringFromBits = ( trieBytes: readonly ByteBlock[], data: Uint8Array ): string => {
+	let chars = ``;
+
+	// Fill bits based on 1st data byte.
+	// Reverse so we can pop bits from the end in the correct order.
+	let dataIndex = 0;
+	let bits = getBitsFromByte( data[ dataIndex++ ] ).reverse();
+
+	// Jump to start o’ trie data.
+	// ( Note: dividing by 2 because value is in bytes, but character list is in Uint16, which is twice as large ).
+	const offset = Math.floor( trieBytes[ 0 ].value / 2 );
+
+	let done = false;
+	while ( ! done ) {
+		// Go thru children using bits till we reach leaf node.
+		let childIndex = 0;
+		let childA = 0;
+		let childB = 0;
+		let foundNode = false;
+		while ( ! foundNode ) {
+			childA = trieBytes[ offset + childIndex * 5 + 1 ].value;
+			childB = trieBytes[ offset + childIndex * 5 + 2 ].value;
+			if ( childA === 0 || childB === 0 ) {
+				foundNode = true;
+				break;
+			}
+
+			// Before using bits, check that we still have bits in list.
+			if ( bits.length <= 0 ) {
+				// If we have exhausted all data bytes, throw an error.
+				if ( dataIndex >= data.length ) {
+					console.log( chars );
+					throw new Error( `Ran out of bits while traversing trie.` );
+				}
+
+				// Refill bits list based on next data byte.
+				// Reverse so we can pop bits from the end in the correct order.
+				bits = getBitsFromByte( data[ dataIndex++ ] ).reverse();
+			}
+
+			childIndex = bits.pop() === 0 ? childA : childB;
+		}
+
+		// Jump to start o’ character from trie node’s character offset,
+		// divided by 2, as offset is in bytes & character list here is in Uint16, twice as big.
+		let charIndex = Math.floor( trieBytes[ offset + childIndex * 5 ].value / 2 );
+
+		// When we reach terminator char, finish.
+		if ( trieBytes[ charIndex ].value === 0 ) {
+			done = true;
+			break;
+		} else {
+			// From offset, read characters until we hit a null terminator ( value 0 ).
+			while ( trieBytes[ charIndex ].value !== 0 ) {
+				chars += String.fromCharCode( trieBytes[ charIndex++ ].value );
+			}
+		}
+	}
+	return chars;
+};
+
+// Greedily splits string into character indices based on the provided character list.
+// Returns an array of indices corresponding to the characters in the list.
+// If a character is not found, returns -1 for that position.
+// If a null terminator is encountered, returns -2 for that position.
 export const getStringChars = ( text: string, chars: readonly CharacterEntry[] ): number[] => {
 	// Order chars so longest chars come 1st to make this search greedy.
 	const orderedChars = [ ...chars ].sort(
@@ -258,6 +463,9 @@ export const getStringChars = ( text: string, chars: readonly CharacterEntry[] )
 			i++;
 		}
 	}
+
+	// Append null terminator indicator at the end of the result array.
+	result.push( -2 );
 
 	return result;
 };

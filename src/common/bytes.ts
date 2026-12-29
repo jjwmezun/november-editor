@@ -1,6 +1,6 @@
 import { ByteBlock } from "./types";
 
-function combineUint8ArrayIntoUint32( list: number[] ): number {
+function combineUint8ArrayIntoUint32( list: readonly number[] ): number {
 	return list.reduce( ( acc, n, index ) => {
 		return acc + ( n << ( 8 * ( list.length - index - 1 ) ) );
 	}, 0 );
@@ -16,7 +16,7 @@ const getBitsFromByte = ( n: number ): number[] => {
 
 const getBitFromNumber = ( n: number, bit: number ): number => ( n & ( 1 << bit ) ) >> bit;
 
-const getByteFromBits = ( bits: number[] ): number => {
+const getByteFromBits = ( bits: readonly number[] ): number => {
 	return bits.reduce( ( acc, bit, index ) => {
 		return acc + ( bit << ( 7 - index ) );
 	}, 0 );
@@ -30,7 +30,7 @@ const getDataTypeSize = ( type: string ): number => {
 	return parseInt( m[ 1 ] ) / 8;
 };
 
-const getTotalBytes = ( list: ByteBlock[] ): number => {
+const getTotalBytes = ( list: readonly ByteBlock[] ): number => {
 	return list.reduce( ( acc, { type } ) => acc + getDataTypeSize( type ), 0 );
 };
 

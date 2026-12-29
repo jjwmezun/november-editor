@@ -879,6 +879,14 @@ enum TextGoalKey {
 	killAll = `killAll`,
 }
 
+interface TextNode {
+	character: string | null,
+	frequency: number,
+	code: number[],
+	x: number,
+	y: number,
+}
+
 interface TextPalettes {
 	main: string[],
 	overworld: string[],
@@ -1061,6 +1069,7 @@ export {
 	TextGoalEntry,
 	TextGeneralKey,
 	TextGoalKey,
+	TextNode,
 	TextPalettes,
 	TextTrie,
 	TileEditorProps,
